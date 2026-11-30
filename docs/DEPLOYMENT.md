@@ -7,7 +7,7 @@ All variables are documented in [`.env.example`](../.env.example).
 - **Web** (`apps/web`): Vercel (`infra/vercel.json`, regions `bom1`, `sin1`) or any Node host (`next start`). Build needs the shared package built first (`turbo build` handles it).
 - **API + realtime** (`apps/api`): container (`apps/api/Dockerfile`) on Fly.io, Render, Railway, ECS or similar. Run **≥ 2 replicas behind sticky sessions**; the Socket.IO Redis adapter is enabled automatically.
 - **PostgreSQL 16+** (managed; PostGIS optional), **Redis 7** (managed), **LiveKit** (cloud or self-hosted with TURN).
-- **Geo services**: self-hosted OSRM/Valhalla, Nominatim and Overpass (one 64 GB box covers India to start) or paid providers; commercial Open-Meteo key.
+- **Geo services**: self-hosted OSRM, Nominatim and Overpass from [`infra/geo/docker-compose.geo.yml`](../infra/geo/README.md) (one 64 GB box covers India to start) or paid providers; commercial Open-Meteo key.
 
 ## Web variables
 
@@ -27,7 +27,24 @@ Never set `ALLOW_DEV_TOKEN` in production — the API refuses to boot with it.
 2. `pnpm typecheck && pnpm build`
 3. `pnpm --filter @kaafila/api db:deploy` then the drift check: `prisma migrate diff --from-url $DATABASE_URL --to-schema-datamodel prisma/schema.prisma --exit-code`
 4. `pnpm --filter @kaafila/api test:smoke` against staging
-5. `/v1/health/ready` returns `ready`; `/`, `/drive`, `/roadside`, `/manifest.webmanifest`, `/sw.js` load
+5. `pnpm --filter @kaafila/api test:load` against staging at the expected size (see below); exits non-zero if fan-out p95 > 1 s, ping errors > 1% or deliveries < 99%
+6. `/v1/health/ready` returns `ready`; `/`, `/drive`, `/roadside`, `/manifest.webmanifest`, `/sw.js` load
+
+## Load testing the socket tier
+
+`apps/api/test/load/socket-load.mjs` creates convoys through the REST API, connects every car over Socket.IO, streams pings at the plan cadence (2 s on Drive via sandbox seats) and reports connect, join, ack and fan-out latency with pass/fail checks. All settings are environment variables documented at the top of the file; the common ones:
+
+```bash
+LOAD_TARGET=https://staging-api.example.com \
+LOAD_CONVOYS=100 LOAD_CARS=5 LOAD_DURATION_S=300 LOAD_RAMP_S=60 \
+LOAD_STATE_FILE=load-fixtures.json LOAD_REPORT_FILE=load-report.json \
+  pnpm --filter @kaafila/api test:load
+```
+
+- The target must accept dev tokens (`ALLOW_DEV_TOKEN=true`, `NODE_ENV` not `production`): use staging, never production.
+- Setup goes through the REST API's per-IP rate limits (convoy creation and checkout 10 a minute, joins 20 a minute; exceeding one blocks it for a minute), so one IP sets up about 5 five-car convoys a minute — 100 convoys take about 20 minutes. `LOAD_STATE_FILE` saves the fixtures so later runs skip setup.
+- One process drives a few thousand sockets. For the BLUEPRINT §10 target (~2,000 convoys per gateway replica), run several processes (different `LOAD_RUN_ID`s, ideally on separate machines) and watch the report's generator event-loop delay — above 100 ms the generator, not the server, is the bottleneck.
+- Run it with real Redis and at least two API replicas behind the load balancer, so cross-replica fan-out through the Redis adapter is measured.
 
 ## Payments go-live
 
@@ -37,4 +54,13 @@ Never set `ALLOW_DEV_TOKEN` in production — the API refuses to boot with it.
 
 ## Data retention
 
-`LocationPing` grows fastest. Partition it by month and schedule deletion by plan history window (Explorer 7 days, Drive 365 days) before launch — the retention job is on the roadmap.
+`LocationPing` grows fastest, so it is partitioned by calendar month (UTC) on `capturedAt` (migration `202611300001_partition_location_ping`): one table per month named `LocationPing_pYYYY_MM`, plus `LocationPing_default` for rows whose month has no partition yet.
+
+The hourly retention job (`RETENTION_ENABLED`, `RETENTION_INTERVAL_MINUTES`, Redis-locked so one replica runs it at a time):
+
+1. creates this month's and the next three months' partitions (moving any rows the default partition caught for those months);
+2. drops whole months that ended more than 730 days ago (the longest plan window, Fleet) — instant, no row-by-row delete;
+3. deletes the remaining expired rows by plan: 7 days for cars without an active seat, 365 days on Drive, 730 days on Fleet;
+4. purges expired share links, pairings, webhook events (90 days), road reports and assistant messages (90 days).
+
+Admins can run it on demand with `POST /v1/admin/maintenance/retention`; the report lists the partitions created and dropped and is written to the audit log. If no replica runs the job for three months, pings still store safely in the default partition and move to their month when the job next runs. Prisma ignores the monthly child tables, so `prisma migrate dev` and the drift check stay clean.

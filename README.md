@@ -12,6 +12,8 @@ Start with **[docs/BLUEPRINT.md](docs/BLUEPRINT.md)**: product, architecture, fe
 | `apps/api` | NestJS 10: REST + SSE + Socket.IO, Prisma/PostgreSQL, Redis, Supabase auth, Razorpay/Stripe seats, LiveKit calls, Claude co-pilot (streaming), Web Push, retention job, account deletion |
 | `packages/shared` | Domain types and pure logic used by both: geo maths, convoy intelligence, kitty settlement, pricing, OBD parsing, roadside data, feature registry, fuel economy, drive score. Unit-tested |
 | `apps/api/test/smoke.test.mjs` | End-to-end smoke test (21 flows over HTTP, SSE and Socket.IO against a real database) |
+| `apps/api/test/load/socket-load.mjs` | Socket-tier load test: convoys of cars streaming pings, ack and fan-out latency, pass/fail against the p95 < 1 s target |
+| `infra/geo` | Self-hosted OSRM, Nominatim and Overpass for production (compose file + runbook) |
 | `deploy/hostinger` | Generated upload bundles (`pnpm hostinger:prepare`) |
 
 ## Signature features
@@ -47,6 +49,7 @@ pnpm dev                        # web :3000, API :4000, shared package in watch 
 pnpm --filter @kaafila/shared test          # 36 unit tests
 pnpm typecheck && pnpm build
 DATABASE_URL=... REDIS_URL=... pnpm --filter @kaafila/api test:smoke   # migrated DB required
+LOAD_TARGET=http://localhost:4000 pnpm --filter @kaafila/api test:load  # running API with dev tokens; see docs/DEPLOYMENT.md
 ```
 
 CI (`.github/workflows/ci.yml`) runs all of these against Postgres and Redis, plus a migration-drift check.

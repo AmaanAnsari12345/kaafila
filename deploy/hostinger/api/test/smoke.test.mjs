@@ -408,12 +408,37 @@ test("assistant: streaming help (public) and co-pilot (members only)", async () 
   assert.equal(ask.events.at(-1).event, "done");
 });
 
-test("retention job is admin-only and reports what it removed", async () => {
+test("retention job is admin-only, keeps ping partitions ahead and drops expired months", async () => {
   assert.equal((await api("post", "/admin/maintenance/retention", AARAV)).status, 403);
+
+  const prisma = app.get(PrismaService);
+  const monthName = (d) => `LocationPing_p${d.toISOString().slice(0, 7).replace("-", "_")}`;
+  const partitions = async () =>
+    (await prisma.$queryRaw`SELECT c.relname AS name FROM pg_inherits i JOIN pg_class c ON c.oid = i.inhrelid WHERE i.inhparent = '"LocationPing"'::regclass`).map((r) => r.name);
+
+  // A month past the longest plan window (730 days) holding one ping: the job drops the whole month.
+  const expired = new Date(Date.UTC(new Date().getUTCFullYear() - 3, 0, 15));
+  await prisma.$queryRaw`SELECT "kaafila_ensure_location_ping_partition"(${expired.toISOString().slice(0, 10)}::date)`;
+  await prisma.locationPing.create({ data: { convoyId: S.convoy, vehicleId: S.a1, lat: 19, lng: 73, speedKph: 0, headingDeg: 0, capturedAt: expired } });
+  assert.ok((await partitions()).includes(monthName(expired)));
+
   const r = await api("post", "/admin/maintenance/retention", ADMIN);
   assert.equal(r.status, 201, JSON.stringify(r.body));
   assert.equal(typeof r.body.explorerPings, "number");
   assert.equal(typeof r.body.durationMs, "number");
+  assert.ok(r.body.partitionsDropped.includes(monthName(expired)), JSON.stringify(r.body));
+  assert.equal(await prisma.locationPing.count({ where: { convoyId: S.convoy, capturedAt: expired } }), 0);
+
+  // This month and the next three are ready, and live pings went to monthly partitions, not the default.
+  const now = new Date();
+  const names = await partitions();
+  for (let i = 0; i <= 3; i++) {
+    const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + i, 1));
+    assert.ok(names.includes(monthName(month)), `missing partition ${monthName(month)}`);
+  }
+  const [{ n }] = await prisma.$queryRaw`SELECT count(*)::int AS n FROM "LocationPing_default" WHERE "convoyId" = ${S.convoy}`;
+  assert.equal(n, 0);
+  assert.ok((await prisma.locationPing.count({ where: { convoyId: S.convoy } })) > 0, "earlier pings are still stored");
 });
 
 test("account deletion: confirm phrase, cleanup, token stops working", async () => {

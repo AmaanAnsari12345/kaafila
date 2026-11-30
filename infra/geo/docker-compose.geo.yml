@@ -1,0 +1,113 @@
+# Self-hosted map services for production: OSRM (routing), Nominatim (geocoding) and
+# Overpass (nearby fuel, hospitals, mechanics…). The public instances the API defaults to are
+# for development only (BLUEPRINT §7). See infra/geo/README.md before running this.
+#
+#   GEO_PBF_URL=https://download.geofabrik.de/asia/india-latest.osm.pbf \
+#     docker compose -f infra/geo/docker-compose.geo.yml up -d
+#
+# First start downloads the region once into the shared "geo-source" volume, then each service
+# builds its own database from it (hours for India; minutes for a small region). Restarts reuse
+# the built data.
+
+x-region: &region
+  GEO_PBF_URL: ${GEO_PBF_URL:-https://download.geofabrik.de/asia/india-latest.osm.pbf}
+
+services:
+  # One-shot: fetch the region extract (skipped when it is already in the volume).
+  geo-download:
+    image: curlimages/curl:8.11.1
+    user: "0:0"
+    environment: *region
+    entrypoint: ["sh", "-c"]
+    command:
+      - >
+        test -s /geo/region.osm.pbf && echo "region extract already present" && exit 0;
+        curl -fL --retry 5 --retry-delay 10 -o /geo/region.osm.pbf.part "$$GEO_PBF_URL" &&
+        mv /geo/region.osm.pbf.part /geo/region.osm.pbf
+    volumes:
+      - geo-source:/geo
+
+  # One-shot: build the OSRM car graph (multi-level Dijkstra). Skipped once built.
+  osrm-prepare:
+    image: ghcr.io/project-osrm/osrm-backend:v5.27.1
+    entrypoint: ["sh", "-c"]
+    command:
+      - >
+        test -f /data/.ready && echo "OSRM graph already built" && exit 0;
+        cp /geo/region.osm.pbf /data/region.osm.pbf &&
+        osrm-extract -p /opt/car.lua /data/region.osm.pbf &&
+        osrm-partition /data/region.osrm &&
+        osrm-customize /data/region.osrm &&
+        rm /data/region.osm.pbf && touch /data/.ready
+    volumes:
+      - geo-source:/geo:ro
+      - osrm-data:/data
+    depends_on:
+      geo-download:
+        condition: service_completed_successfully
+
+  osrm:
+    image: ghcr.io/project-osrm/osrm-backend:v5.27.1
+    container_name: kaafila-osrm
+    command: ["osrm-routed", "--algorithm", "mld", "--max-table-size", "1000", "/data/region.osrm"]
+    ports:
+      - "5000:5000"
+    volumes:
+      - osrm-data:/data:ro
+    restart: unless-stopped
+    depends_on:
+      osrm-prepare:
+        condition: service_completed_successfully
+
+  # Imports on first start, then applies daily updates from REPLICATION_URL.
+  # The data path below matches the 4.5 image (PostgreSQL 16); check the image README if you change the tag.
+  nominatim:
+    image: mediagis/nominatim:4.5
+    container_name: kaafila-nominatim
+    environment:
+      PBF_PATH: /geo/region.osm.pbf
+      REPLICATION_URL: ${GEO_REPLICATION_URL:-https://download.geofabrik.de/asia/india-updates/}
+      UPDATE_MODE: continuous
+      REPLICATION_UPDATE_INTERVAL: 86400
+      IMPORT_STYLE: address
+      THREADS: ${GEO_THREADS:-8}
+      NOMINATIM_PASSWORD: ${NOMINATIM_PASSWORD:-change-me}
+    ports:
+      - "8080:8080"
+    shm_size: 1g
+    volumes:
+      - geo-source:/geo:ro
+      - nominatim-data:/var/lib/postgresql/16/main
+    restart: unless-stopped
+    depends_on:
+      geo-download:
+        condition: service_completed_successfully
+
+  # Imports the same extract (converted to .osm.bz2 with osmium), then follows the diffs.
+  overpass:
+    image: wiktorn/overpass-api:latest # pin the tag you tested before production
+    container_name: kaafila-overpass
+    environment:
+      OVERPASS_MODE: init
+      OVERPASS_META: "no"
+      OVERPASS_PLANET_URL: file:///geo/region.osm.pbf
+      OVERPASS_PLANET_PREPROCESS: mv /db/planet.osm.bz2 /db/planet.osm.pbf && osmium cat -o /db/planet.osm.bz2 /db/planet.osm.pbf && rm /db/planet.osm.pbf
+      OVERPASS_DIFF_URL: ${GEO_REPLICATION_URL:-https://download.geofabrik.de/asia/india-updates/}
+      OVERPASS_UPDATE_SLEEP: 3600
+      OVERPASS_RULES_LOAD: 10
+      OVERPASS_SPACE: 10737418240
+    ports:
+      - "8081:80"
+    volumes:
+      - geo-source:/geo:ro
+      - overpass-data:/db
+    restart: unless-stopped
+    depends_on:
+      geo-download:
+        condition: service_completed_successfully
+
+volumes:
+  geo-source:
+  osrm-data:
+  nominatim-data:
+  overpass-data:

@@ -531,8 +531,12 @@ model ConvoyMember {
   @@index([convoyId, status])
 }
 
+/// Partitioned by month on capturedAt (migration 202611300001). Monthly partitions live
+/// beside this table as LocationPing_pYYYY_MM plus LocationPing_default; the retention job
+/// creates months ahead and drops months past the longest plan window. Postgres requires the
+/// partition key in the primary key, hence the composite id.
 model LocationPing {
-  id             String   @id @default(cuid())
+  id             String   @default(cuid())
   convoyId       String
   vehicleId      String
   lat            Float
@@ -545,6 +549,7 @@ model LocationPing {
   convoy         Convoy   @relation(fields: [convoyId], references: [id], onDelete: Cascade)
   vehicle        Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
 
+  @@id([id, capturedAt])
   @@index([convoyId, capturedAt])
   @@index([vehicleId, capturedAt])
   @@index([receivedAt])

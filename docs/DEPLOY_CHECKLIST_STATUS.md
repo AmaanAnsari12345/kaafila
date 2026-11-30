@@ -1,8 +1,24 @@
 # Deploy Checklist Status
 
-Date: 2026-11-28 (launch readiness: voice, calls, push, retention, deletion, enthusiast features)
+Date: 2026-11-30 (pre-launch infrastructure: `LocationPing` partitioning, socket load test, self-hosted map services). Previous pass 2026-11-28: voice, calls, push, retention, deletion, enthusiast features.
 
-## Verified in this workspace
+## Verified on 2026-11-30
+
+| Check | Result |
+|---|---|
+| Migration `202611300001_partition_location_ping` on a database holding pings from this month, 2 months ago, 400 days ago, 1996 and 10 months ahead: rows copied into their monthly partitions; out-of-window rows held in the default partition | Pass |
+| Creating a month's partition moves the rows the default partition caught for it; calling it again is a no-op | Pass |
+| `prisma migrate diff` database ↔ schema, and migrations replayed in a shadow database ↔ schema: no drift (Prisma ignores the monthly child tables) | Pass |
+| All four migrations on an empty database, drift check, then the 21-flow smoke test (Redis mocked in memory), then the drift check again | Pass |
+| Smoke test retention flow: creates this month + 3 ahead, drops a month past 730 days with its rows, keeps current pings, nothing left in the default partition | Pass |
+| Socket load test against the compiled API on this machine (one API process, in-memory Redis, no Redis adapter): 20 cars × 30 s, then 60 convoys × 5 cars = 300 sockets × 60 s at the Drive 2 s cadence — 8,754 pings (146/s), all accepted, 35,016/35,016 deliveries, ack p95 14 ms, fan-out p50 5 / p95 13 / p99 20 / max 122 ms, no drops | Pass |
+| Load test fixture reuse (`LOAD_STATE_FILE`) and waiting out API rate limits during setup | Pass |
+| `packages/shared` 36 unit tests, API typecheck + `nest build` | Pass |
+| Hostinger bundles regenerated from current code | Pass |
+
+The local load numbers show the harness and the single-process hot path work; they are **not** a capacity result (same machine, no network, no real Redis, one replica). The capacity run belongs on staging (DEPLOYMENT.md, "Load testing the socket tier").
+
+## Verified on 2026-11-28
 
 | Check | Result |
 |---|---|
@@ -27,18 +43,22 @@ The smoke test covers: auth and validation, garage reminders, convoy access cont
 - Live Supabase sign-in, Razorpay/Stripe payments, LiveKit media, Claude API calls, Web Push delivery (no credentials in this workspace).
 - Voice recognition and speech on physical phones (the overlay was checked on desktop; the streaming path is covered by the smoke test in rules mode).
 - Native-device behaviour: background GPS, Web Bluetooth with a physical OBD adapter, crash-detection sensors.
-- Load testing.
+- Socket-tier capacity: the load test has only run locally (above). It still needs a staging run with real Redis and ≥ 2 replicas at the BLUEPRINT §10 targets.
+- `infra/geo/docker-compose.geo.yml` (OSRM, Nominatim, Overpass): written but never started — no Docker here.
+- The partitioning migration on PostgreSQL 16 specifically (verified on the embedded PostgreSQL build here; CI runs PostGIS 16 and will exercise it).
+- `pnpm --filter @kaafila/api lint`: fails before linting anything because `apps/api` has no ESLint 9 config file (`eslint.config.*`). Not run in CI; predates this pass.
 
 ## Before production launch
 
 1. Provision Postgres 16+ (PostGIS optional), Redis 7, LiveKit with TURN.
-2. Self-host or contract routing (OSRM/Valhalla or Google Routes), geocoding (Nominatim or provider), Overpass, and a commercial Open-Meteo key. Set `OSM_USER_AGENT`.
+2. Self-host routing, geocoding and places with `infra/geo` (small-region trial first; see its README) or contract providers (Google Routes, a geocoding provider), plus a commercial Open-Meteo key. Set `OSM_USER_AGENT`.
 3. Supabase project: enable email magic link and Google; set `SUPABASE_*` and `NEXT_PUBLIC_SUPABASE_*`. Leave `ALLOW_DEV_TOKEN` unset (the API refuses to start with it in production).
 4. Razorpay: monthly plan at ₹500 (inclusive) or ₹590 (exclusive), webhook to `/v1/billing/webhooks/razorpay` with events `subscription.activated`, `subscription.charged`, `subscription.pending`, `subscription.halted`, `subscription.cancelled`, `subscription.completed`. Stripe: recurring Price + webhook to `/v1/billing/webhooks/stripe`.
 5. `ANTHROPIC_API_KEY` for the co-pilot and voice mode; tune `ASSISTANT_VOICE_EFFORT`, `ASSISTANT_HOURLY_LIMIT`, `ASSISTANT_PUBLIC_DAILY_LIMIT`.
 5a. Web Push: `npx web-push generate-vapid-keys`, set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (mailto: or https: contact).
 5b. LiveKit for group calls: `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `LIVEKIT_WS_URL`.
-5c. Keep `RETENTION_ENABLED=true` on exactly the API replicas you want running the job (a Redis lock prevents overlap).
+5c. Keep `RETENTION_ENABLED=true` on exactly the API replicas you want running the job (a Redis lock prevents overlap) — at least one, since the job also creates the coming months' `LocationPing` partitions.
 6. `pnpm --filter @kaafila/api db:deploy`, then check `/v1/health/ready`.
 7. Promote one admin: `UPDATE "User" SET role = 'admin' WHERE email = '<your email>';`
 8. Run `pnpm --filter @kaafila/api test:smoke` against staging.
+9. Run `pnpm --filter @kaafila/api test:load` against staging at the expected pilot size and at 2× it (DEPLOYMENT.md, "Load testing the socket tier").

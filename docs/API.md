@@ -97,4 +97,4 @@ Public routes (no auth) are marked 🌐.
 - `GET /admin/meetups/pending`, `POST /admin/meetups/:id/review`
 - `GET|POST /admin/announcements`, `DELETE /admin/announcements/:id` (admin)
 - `GET /admin/flags` — registry features (stage, target, enabled, rollout %, overridden) plus ad-hoc flags. `PUT /admin/flags/:key` (admin), `GET /admin/audit` (admin)
-- `POST /admin/maintenance/retention` (admin) — run the data-retention job now; returns counts removed per table.
+- `POST /admin/maintenance/retention` (admin) — run the data-retention job now; returns the monthly `LocationPing` partitions created (`partitionsCreated`) and dropped (`partitionsDropped`), and counts removed per table.

@@ -1,69 +1,47 @@
 # Mobile Roadmap
 
-KAAFILA is already structured to become Android and iOS apps without changing the backend model.
+Native iOS and Android apps are planned for **2027 Q2** (feature `native_apps` in `packages/shared/src/features.ts`). They exist to do what a PWA cannot: background GPS, reliable push, CarPlay and Android Auto, and Bluetooth OBD on iPhone (BLUEPRINT §6). The backend does not change for them.
 
-## Current Reusable Layers
+## What the apps reuse as-is
 
-- Shared contracts: [packages/shared/src/index.ts](C:/Users/91961/OneDrive/Documents/Kaafila/packages/shared/src/index.ts)
-- Auth surface: Supabase
-- Billing surface: Razorpay + Stripe
-- Realtime surface: Socket.IO + LiveKit
-- Domain model: convoys, tracking, journeys, alerts, subscriptions, reports, ads
+- Domain logic and types: [`packages/shared`](../packages/shared/src/index.ts) — geo maths, convoy intelligence, settlement, pricing, OBD parsing, roadside data, feature registry. Pure TypeScript, no DOM.
+- REST API `/v1` and the Socket.IO events in [REALTIME.md](REALTIME.md), with the same membership and vehicle checks.
+- Supabase auth (the apps send the same bearer token).
+- Server-owned billing and entitlements: plan status is decided per vehicle on the server, so mobile purchases only need a new checkout path.
+- LiveKit rooms and token endpoints for convoy channels and club lounges.
+- Feature flags: the apps read `GET /platform/features` like the web.
 
-## Recommended Mobile Architecture
+## Recommended stack
 
-Use `Expo + React Native` for the first mobile apps.
+Expo + React Native: fast delivery to both stores, reuse of the team's React and TypeScript, OTA updates, and maintained modules for location, notifications, camera, microphone and Bluetooth.
 
-Why:
+## App modules, in build order
 
-- fast Android and iOS delivery
-- strong React team reuse
-- easier OTA updates
-- straightforward access to notifications, location, camera, microphone, and native modules
+1. Sign-in, profile, garage (vehicles, reminders, documents, fuel log)
+2. Convoy list, invite links and QR join
+3. Drive cockpit: native map, live formation, quick signals, SOS with crash countdown
+4. **Background location** streaming at the plan cadence, with the store-and-forward queue the web lacks
+5. Push notifications (APNs/FCM) for SOS, critical signals, meetup waitlist — replacing Web Push on phones
+6. Push-to-talk convoy channels (LiveKit native SDK, Bluetooth audio routing)
+7. OBD-II over BLE on both platforms (iPhone included)
+8. Family follow, kitty, journey recap
+9. CarPlay and Android Auto: quick signals, convoy list and PTT on the car screen (both platforms restrict what driving apps may show; design to their templates)
 
-## App Modules
+## Native-only work
 
-1. Auth and onboarding
-2. Vehicle profile and emergency profile
-3. Live convoy room
-4. PTT voice and group calling
-5. Background location streaming
-6. Journey recorder with camera/media upload
-7. Family follow mode
-8. Sponsor placements and rewarded unlocks
-9. Admin-lite operator console
+- Background location permissions, battery optimisation rules and store review justifications
+- Push certificates and FCM project
+- Call audio routing and Bluetooth
+- Offline storage and sync of pings and the kitty
+- CarPlay / Android Auto entitlements
 
-## Native-Only Work
+## Monetization on mobile
 
-- background location permissions and battery rules
-- push notifications
-- call audio routing and Bluetooth
-- offline storage and sync
-- Android Auto / Apple CarPlay
-- OBD-II / telemetry bridges
+KAAFILA Drive stays per car, ₹500 per month, decided on the server. Store rules for digital subscriptions bought inside the apps (Apple In-App Purchase, Google Play Billing) need review before launch; the seat model and entitlements already support another payment source. Ads and sponsorship are not built (see [REVENUE_PLAYBOOK.md](REVENUE_PLAYBOOK.md)).
 
-## Build Sequence
+## Definition of mobile-ready
 
-1. Web pilot validates UX and business model.
-2. Expo shell app consumes the same API and shared contracts.
-3. Replace web-only components with native map, permissions, camera, notifications.
-4. Add background tasks and media upload.
-5. Add native monetization SDKs.
-6. Add automotive integrations last.
-
-## Mobile Monetization
-
-- Pro subscription stays shared at the account level.
-- Mobile ads use native SDK placement rules.
-- Direct sponsors remain server-driven inventory packages.
-- Rewarded unlocks can gate premium replay exports for free users.
-
-## Definition Of Mobile Ready
-
-KAAFILA is mobile-ready when:
-
-- every major backend contract is app-agnostic
-- maps and realtime flows are not tied to DOM APIs
-- auth and billing are server-owned
-- media storage is object-storage based
-- sponsor inventory is configuration-driven, not hardcoded per screen
+- Every backend contract is app-agnostic (true today: REST + Socket.IO + LiveKit, no web-only endpoints)
+- Maps and realtime flows are not tied to DOM APIs (shared logic is pure TypeScript)
+- Auth and billing are server-owned (true today)
+- Media is in object storage with signed URLs (document vault metadata is built; file storage is on the roadmap)

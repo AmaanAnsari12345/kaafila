@@ -1,8 +1,10 @@
 # Revenue Playbook
 
+> **Status (2026-11-30):** the subscription line is built — **KAAFILA Drive, ₹500 per car per month**, seat-based on Razorpay and Stripe, with Explorer free and Fleet by quote (BLUEPRINT §4). Ads and sponsor inventory below are a **plan, not built**: no ad surfaces exist in the product yet. Where this page says "Pro" it means Drive.
+
 KAAFILA should not depend on a single monetization stream. The strongest model is blended revenue:
 
-- Subscriptions: `KAAFILA PRO`
+- Subscriptions: `KAAFILA Drive` (₹500 per car per month)
 - Ads: free-plan inventory
 - Direct brand sponsorship: highest-margin layer
 - Fleet / enterprise contracts
@@ -63,11 +65,11 @@ High-value sponsor packages:
 
 ## Revenue SOP
 
-1. Launch free + Pro together.
+1. Launch Explorer (free) + Drive together.
 2. Turn on only 2-3 ad surfaces first.
 3. Sell 1-2 direct sponsor pilots before scaling broad outbound.
 4. Track:
-   sponsor fill, sponsor CTR, replay export completion, Pro conversion, churn, convoy completion.
+   sponsor fill, sponsor CTR, replay export completion, Explorer → Drive conversion, churn, convoy completion.
 5. Protect trust:
    no intrusive ads during SOS, navigation, or critical safety moments.
 

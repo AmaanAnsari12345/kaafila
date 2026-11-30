@@ -14,7 +14,8 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
-    "test:smoke": "node --test --test-concurrency=1 test/smoke.test.mjs"
+    "test:smoke": "node --test --test-concurrency=1 test/smoke.test.mjs",
+    "test:load": "node test/load/socket-load.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

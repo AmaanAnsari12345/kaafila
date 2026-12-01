@@ -75,7 +75,7 @@ export function CreateConvoyDialog({ open, onClose, me, onCreated }: { open: boo
         </div>
         <Field label="Your car" hint={me.vehicles.length ? undefined : "Add a car in Garage to drive in convoys."}>
           <Select value={vehicleId} onChange={(e) => setVehicleId(e.target.value)}>
-            <option value="">I'm not driving (organiser only)</option>
+            <option value="">I&apos;m not driving (organiser only)</option>
             {me.vehicles.map((v) => (
               <option key={v.id} value={v.id}>
                 {v.name}

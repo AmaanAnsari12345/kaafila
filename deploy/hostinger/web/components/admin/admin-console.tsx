@@ -616,7 +616,7 @@ function Revenue() {
             ))}
           </tbody>
         </table>
-        <p className="mt-2 text-xs text-muted-foreground">MRR is the sum of active subscriptions' monthly charge (tax as configured). Payment totals include only captured/paid payments.</p>
+        <p className="mt-2 text-xs text-muted-foreground">MRR is the sum of active subscriptions&apos; monthly charge (tax as configured). Payment totals include only captured/paid payments.</p>
       </Card>
     </div>
   );

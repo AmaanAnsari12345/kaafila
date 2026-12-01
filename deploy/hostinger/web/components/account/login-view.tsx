@@ -71,7 +71,7 @@ export function LoginView() {
         </Card>
       ) : null}
       {!hasSupabase && !webConfig.devAuth ? (
-        <Notice tone="warn">Sign-in isn't configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY (or NEXT_PUBLIC_DEV_AUTH=true for local development).</Notice>
+        <Notice tone="warn">Sign-in isn&apos;t configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY (or NEXT_PUBLIC_DEV_AUTH=true for local development).</Notice>
       ) : null}
       {error || authError ? <Notice tone="danger">{error ?? authError}</Notice> : null}
       <p className="text-center text-xs text-muted-foreground">You can try the demo convoy without an account on the Drive page.</p>

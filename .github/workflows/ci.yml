@@ -60,6 +60,7 @@ jobs:
           pnpm --filter @kaafila/api db:deploy
           pnpm --filter @kaafila/api exec prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
       - run: pnpm typecheck
+      - run: pnpm lint
       - run: pnpm build
       - name: API end-to-end smoke test (real Postgres + Redis)
         run: pnpm --filter @kaafila/api test:smoke

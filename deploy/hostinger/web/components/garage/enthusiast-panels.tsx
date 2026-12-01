@@ -263,7 +263,7 @@ export function DriveScorePanel({ vehicleId }: { vehicleId: string }) {
           <Stat label="Events / 100 km" value={s?.eventsPer100Km !== null && s?.eventsPer100Km !== undefined ? String(s.eventsPer100Km) : "—"} />
         </div>
       </div>
-      <p className="mt-3 text-xs text-muted-foreground">Estimated from this car's convoy GPS data ({s?.samples ?? 0} samples). Phone GPS misses very short events, so use it as coaching, not a verdict.</p>
+      <p className="mt-3 text-xs text-muted-foreground">Estimated from this car&apos;s convoy GPS data ({s?.samples ?? 0} samples). Phone GPS misses very short events, so use it as coaching, not a verdict.</p>
     </Card>
   );
 }

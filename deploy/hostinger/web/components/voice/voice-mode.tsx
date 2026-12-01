@@ -288,7 +288,7 @@ export function VoiceMode({ open, onClose }: { open: boolean; onClose: () => voi
             </button>
           ) : (
             <span className="flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-muted-foreground">
-              <MicOff className="h-3.5 w-3.5" /> Voice input isn't supported in this browser
+              <MicOff className="h-3.5 w-3.5" /> Voice input isn&apos;t supported in this browser
             </span>
           )}
           <button type="button" onClick={() => setTyping((v) => !v)} className="flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-muted-foreground hover:text-white">

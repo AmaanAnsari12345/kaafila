@@ -69,7 +69,7 @@ export function IntelPanel({ intel, canCommand, onSetRegroup, onLeaderEaseOff, l
             <span className="shrink-0 tabular-nums text-muted-foreground">{formatDistance(intel.range.advice.stop.distanceAheadMeters)}</span>
           </div>
         ) : null}
-        {intel.range.unknownCount ? <p className="mt-2 text-xs text-muted-foreground">{intel.range.unknownCount} car(s) haven't shared fuel level or full-tank range.</p> : null}
+        {intel.range.unknownCount ? <p className="mt-2 text-xs text-muted-foreground">{intel.range.unknownCount} car(s) haven&apos;t shared fuel level or full-tank range.</p> : null}
       </Card>
 
       <Card>
@@ -125,7 +125,7 @@ export function IntelPanel({ intel, canCommand, onSetRegroup, onLeaderEaseOff, l
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted-foreground">No known dead zones in the next 40 km. Coverage is learned from every convoy's ping gaps.</p>
+          <p className="text-sm text-muted-foreground">No known dead zones in the next 40 km. Coverage is learned from every convoy&apos;s ping gaps.</p>
         )}
       </Card>
 

@@ -203,7 +203,7 @@ function Reminders({ d, id, notify, reload }: { d: VehicleDetail; id: string; no
     <Card>
       <CardTitle eyebrow="Reminders" title="What's due" />
       <ul className="grid gap-2">
-        {d.reminders.length === 0 ? <Empty>No reminders. Intervals are in your owner's manual.</Empty> : null}
+        {d.reminders.length === 0 ? <Empty>No reminders. Intervals are in your owner&apos;s manual.</Empty> : null}
         {d.reminders.map((r) => (
           <li key={r.id} className="flex items-center justify-between gap-2 rounded-lg bg-white/[0.04] p-3 text-sm">
             <span>
@@ -445,7 +445,7 @@ function ObdPanel({ id, plan, last, notify }: { id: string; plan: string; last: 
       <CardTitle eyebrow="OBD-II diagnostics" title={client ? `Connected: ${client.deviceName}` : "Live engine data"} right={<Gauge className="h-4 w-4 text-muted-foreground" />} />
       {!supported ? (
         <Notice tone="warn">
-          Web Bluetooth isn't available in this browser. Use Chrome or Edge on Android, Windows, macOS or ChromeOS. iPhone browsers don't support it. <Link href="/connect" className="underline">Setup guide</Link>
+          Web Bluetooth isn&apos;t available in this browser. Use Chrome or Edge on Android, Windows, macOS or ChromeOS. iPhone browsers don&apos;t support it. <Link href="/connect" className="underline">Setup guide</Link>
         </Notice>
       ) : null}
       <div className="mt-3 flex flex-wrap gap-2">

@@ -45,7 +45,7 @@ export function BackgroundAlertsCard({ notify }: { notify: (t: string, m?: strin
   return (
     <Card>
       <CardTitle eyebrow="Safety" title="Background alerts" right={<BellRing className="h-4 w-4 text-primary" />} />
-      <p className="text-sm text-muted-foreground">Get a notification when someone in your convoy raises an SOS or reports a breakdown or flat tyre, even if KAAFILA isn't open.</p>
+      <p className="text-sm text-muted-foreground">Get a notification when someone in your convoy raises an SOS or reports a breakdown or flat tyre, even if KAAFILA isn&apos;t open.</p>
       {!supported ? <Notice tone="warn" className="mt-3">Not supported in this browser. On iPhone, add KAAFILA to your Home Screen first (iOS 16.4+).</Notice> : null}
       <Button className="mt-3" variant={on ? "outline" : "default"} onClick={toggle} disabled={busy || !supported}>
         {busy ? "Working…" : on ? "Turn off on this device" : "Turn on for this device"}

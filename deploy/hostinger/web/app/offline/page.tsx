@@ -6,7 +6,7 @@ export default function OfflinePage() {
     <main className="flex min-h-screen items-center justify-center px-6">
       <section className="glass-panel w-full max-w-md rounded-lg p-8 text-center">
         <Image src="/brand/kaafila-mark.svg" width={64} height={64} alt="KAAFILA" className="mx-auto mb-6" />
-        <h1 className="text-2xl font-semibold">You're offline</h1>
+        <h1 className="text-2xl font-semibold">You&apos;re offline</h1>
         <p className="mt-3 text-sm text-muted-foreground">
           Your position syncs when signal returns. Breakdown guides and emergency numbers still work.
         </p>

@@ -1,6 +1,11 @@
 # Deploy Checklist Status
 
-Date: 2026-11-30 (pre-launch infrastructure: `LocationPing` partitioning, socket load test, self-hosted map services). Previous pass 2026-11-28: voice, calls, push, retention, deletion, enthusiast features.
+Date: 2026-12-02 (master launch prompt v3, Phase 0 lint). Previous passes: 2026-11-30 pre-launch infrastructure (`LocationPing` partitioning, socket load test, self-hosted map services); 2026-11-28 voice, calls, push, retention, deletion, enthusiast features.
+
+## Launch log (one line per step of `docs/LAUNCH_EXECUTION_PROMPT.md`)
+
+- 2026-12-02 — 0.1: fixes committed as 13c0df3 and pushed; worktree clean; `pnpm --filter @kaafila/api lint` exit 0. **Verified locally.**
+- 2026-12-02 — 0.2: `apps/web/eslint.config.mjs` added (`next lint` replaced by `eslint .`); 24 unescaped-apostrophe errors fixed; `pnpm lint` 4/4 packages pass with 0 errors and 7 warnings; web typecheck and build pass; `pnpm lint` added to CI after typecheck. **Verified locally**; CI run pending the push.
 
 ## Verified on 2026-11-30
 
@@ -46,7 +51,7 @@ The smoke test covers: auth and validation, garage reminders, convoy access cont
 - Socket-tier capacity: the load test has only run locally (above). It still needs a staging run with real Redis and ≥ 2 replicas at the BLUEPRINT §10 targets.
 - `infra/geo/docker-compose.geo.yml` (OSRM, Nominatim, Overpass): written but never started — no Docker here.
 - The partitioning migration on PostgreSQL 16 specifically (verified on the embedded PostgreSQL build here; CI runs PostGIS 16 and will exercise it).
-- `pnpm --filter @kaafila/api lint`: fails before linting anything because `apps/api` has no ESLint 9 config file (`eslint.config.*`). Not run in CI; predates this pass.
+- ~~`pnpm --filter @kaafila/api lint` fails for lack of an ESLint 9 config~~ — fixed 2026-12-02 (0.1); web lint fixed the same day (0.2).
 
 ## Before production launch
 

@@ -40,7 +40,7 @@ export function CallsView() {
   const [joining, setJoining] = useState<string | null>(null);
 
   if (status === "signed_out") return <SignInPrompt what="join group calls" />;
-  if (!enabled) return <Notice tone="info">Group calls are rolling out gradually and aren't enabled for your account yet.</Notice>;
+  if (!enabled) return <Notice tone="info">Group calls are rolling out gradually and aren&apos;t enabled for your account yet.</Notice>;
 
   const active = (convoys.data ?? []).filter((c) => !["completed", "cancelled"].includes(c.status));
 
@@ -60,7 +60,7 @@ export function CallsView() {
   return (
     <div className="grid gap-4">
       <PageHeader eyebrow="Calls" title="Group voice & video" description="Convoy channels keep drivers on voice with push-to-talk; passengers and club lounges can go full video." />
-      {callStatus.data && !callStatus.data.enabled ? <Notice tone="warn">Calls aren't configured on this server yet (LiveKit). Ask your administrator to set LIVEKIT_API_KEY, LIVEKIT_API_SECRET and LIVEKIT_WS_URL.</Notice> : null}
+      {callStatus.data && !callStatus.data.enabled ? <Notice tone="warn">Calls aren&apos;t configured on this server yet (LiveKit). Ask your administrator to set LIVEKIT_API_KEY, LIVEKIT_API_SECRET and LIVEKIT_WS_URL.</Notice> : null}
       {error ? <Notice tone="danger">{error}</Notice> : null}
 
       <div className="grid gap-4 xl:grid-cols-[340px_minmax(0,1fr)]">

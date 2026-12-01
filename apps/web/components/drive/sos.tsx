@@ -97,7 +97,7 @@ export function CrashCountdown({ open, peakG, onCancel, onConfirm }: { open: boo
         <p className="mt-2 text-sm text-muted-foreground">Your convoy will be alerted with your location unless you cancel.</p>
         <div className="mt-4 grid gap-2 sm:grid-cols-2">
           <Button size="default" className="h-14 text-base" onClick={onCancel}>
-            I'm OK — cancel
+            I&apos;m OK — cancel
           </Button>
           <Button size="default" variant="destructive" className="h-14 text-base" onClick={onConfirm}>
             Send SOS now

@@ -80,7 +80,7 @@ export function MeetupsView() {
         <div className="grid gap-4 lg:grid-cols-2">
           <Card>
             <CardTitle title="Hosting" />
-            {mine.data?.hosting.length === 0 ? <Empty>You aren't hosting anything.</Empty> : null}
+            {mine.data?.hosting.length === 0 ? <Empty>You aren&apos;t hosting anything.</Empty> : null}
             <ul className="grid gap-2 text-sm">
               {mine.data?.hosting.map((m) => (
                 <li key={m.id} className="flex items-center justify-between gap-2">
@@ -266,7 +266,7 @@ export function MeetupDetailView({ id }: { id: string }) {
         actions={<Badge variant={m.status === "published" ? "default" : m.status === "pending_review" ? "amber" : "neutral"}>{m.status.replace("_", " ")}</Badge>}
       />
       {m.status === "rejected" && m.reviewNote ? <Notice tone="danger">Not approved: {m.reviewNote}</Notice> : null}
-      {m.status === "pending_review" ? <Notice tone="warn">Waiting for review. Only you can see it until it's approved.</Notice> : null}
+      {m.status === "pending_review" ? <Notice tone="warn">Waiting for review. Only you can see it until it&apos;s approved.</Notice> : null}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="grid content-start gap-4">
           <Card>
@@ -295,7 +295,7 @@ export function MeetupDetailView({ id }: { id: string }) {
                 ) : null}
                 {!m.isHost && m.myRsvp.status !== "checked_in" ? (
                   <Button variant="ghost" onClick={() => run(() => api.del(`/meetups/${id}/rsvp`), "RSVP cancelled")}>
-                    Can't make it
+                    Can&apos;t make it
                   </Button>
                 ) : null}
               </div>

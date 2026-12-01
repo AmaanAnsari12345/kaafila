@@ -270,7 +270,7 @@ function Clubs({ notify }: { notify: (t: string, m?: string) => void }) {
       </div>
       <Card>
         <CardTitle eyebrow="Yours" title="My clubs" right={<Users className="h-4 w-4 text-muted-foreground" />} />
-        {mine.data?.length === 0 ? <Empty>You haven't joined a club yet.</Empty> : null}
+        {mine.data?.length === 0 ? <Empty>You haven&apos;t joined a club yet.</Empty> : null}
         <ul className="grid gap-1.5 text-sm">
           {mine.data?.map((m) => (
             <li key={m.club.id}>

@@ -12,7 +12,8 @@ const apiSourceDir = path.join(rootDir, "apps", "api");
 const sharedSourceDir = path.join(rootDir, "packages", "shared");
 const tsconfigBasePath = path.join(rootDir, "tsconfig.base.json");
 
-const appIgnoreNames = new Set(["node_modules", ".next", "dist", "coverage", ".turbo"]);
+// Dockerfiles build from the monorepo root (apps/*/Dockerfile) and do not work inside a bundle.
+const appIgnoreNames = new Set(["node_modules", ".next", "dist", "coverage", ".turbo", "Dockerfile"]);
 const sharedIgnoreNames = new Set(["node_modules", "dist-test", "__tests__"]);
 const ignoreSuffixes = [".tsbuildinfo"];
 
@@ -43,7 +44,7 @@ function createWebEnvTemplate() {
     "NEXT_PUBLIC_SOCKET_URL=https://your-api-domain.com",
     "NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co",
     "NEXT_PUBLIC_SUPABASE_ANON_KEY=replace_me",
-    "NEXT_PUBLIC_MAP_STYLE_URL=https://tiles.openfreemap.org/styles/liberty",
+    "NEXT_PUBLIC_MAP_STYLE_URL=https://tiles.openfreemap.org/styles/dark",
     "NEXT_PUBLIC_RAZORPAY_KEY_ID=replace_me",
     "NEXT_PUBLIC_SUPPORT_EMAIL=support@your-domain.com",
     "NEXT_PUBLIC_DEV_AUTH=false",
@@ -73,6 +74,11 @@ function createApiEnvTemplate() {
     "LIVEKIT_WS_URL=wss://livekit.example.com",
     "ANTHROPIC_API_KEY=replace_me",
     "ASSISTANT_MODEL=claude-opus-5-5",
+    "ASSISTANT_VOICE_EFFORT=low",
+    "VAPID_PUBLIC_KEY=replace_me",
+    "VAPID_PRIVATE_KEY=replace_me",
+    "VAPID_SUBJECT=mailto:support@your-web-domain.com",
+    "RETENTION_ENABLED=true",
     "PRICE_TAX_MODE=inclusive",
     "GST_RATE=0.18",
     "RAZORPAY_KEY_ID=replace_me",

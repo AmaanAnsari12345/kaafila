@@ -284,7 +284,7 @@ function ClaimCard({ initialCode, notify, onClaimed }: { initialCode: string; no
         {busy ? "Pairing…" : "Pair this device"}
       </Button>
       <p className="mt-2 text-xs text-muted-foreground">
-        <Badge variant="neutral">Tip</Badge> Signed in as a different person (a passenger)? You'll join the car's live convoys as its navigator.
+        <Badge variant="neutral">Tip</Badge> Signed in as a different person (a passenger)? You&apos;ll join the car&apos;s live convoys as its navigator.
       </p>
     </Card>
   );

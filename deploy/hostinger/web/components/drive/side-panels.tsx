@@ -163,7 +163,7 @@ export function ChatPanel({
         ))}
         <div ref={end} />
       </div>
-      {moving ? <Notice tone="warn" className="mt-2">You're moving. Use quick signals or let your navigator type.</Notice> : null}
+      {moving ? <Notice tone="warn" className="mt-2">You&apos;re moving. Use quick signals or let your navigator type.</Notice> : null}
       {error ? <p className="mt-2 text-xs text-rose-300">{error}</p> : null}
       <div className="mt-2 flex gap-2">
         <Input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void send()} placeholder="Message the convoy" maxLength={500} disabled={moving} />
@@ -375,7 +375,7 @@ export function SharePanel({ detail, notify }: { detail: ConvoyDetail; notify: (
       </Card>
       <Card>
         <CardTitle eyebrow="Family follow" title="Live link for people at home" />
-        <p className="text-sm text-muted-foreground">A read-only page with the convoy's positions. No app or account needed. Expires automatically; revoke any time.</p>
+        <p className="text-sm text-muted-foreground">A read-only page with the convoy&apos;s positions. No app or account needed. Expires automatically; revoke any time.</p>
         <div className="mt-3 flex items-end gap-2">
           <Field label="Valid for" className="flex-1">
             <Select value={hours} onChange={(e) => setHours(Number(e.target.value))}>

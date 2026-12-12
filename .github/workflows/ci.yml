@@ -6,6 +6,14 @@ on:
     branches:
       - main
 
+# A newer push to the same pull request cancels the older run (saves CI minutes).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -64,3 +72,79 @@ jobs:
       - run: pnpm build
       - name: API end-to-end smoke test (real Postgres + Redis)
         run: pnpm --filter @kaafila/api test:smoke
+
+  # Build both images natively on x64 and Arm runners (the Oracle VM is Arm), scan them with
+  # Trivy, and start each one. Actions here are pinned to commit SHAs (trivy-action's tags were
+  # hijacked in March 2026; v0.36.0 is an immutable release published after the fix).
+  docker:
+    name: Docker ${{ matrix.image }} (linux/${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [api, web]
+        arch: [amd64, arm64]
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/${{ matrix.image }}/Dockerfile
+          platforms: linux/${{ matrix.arch }}
+          load: true
+          push: false
+          tags: kaafila-${{ matrix.image }}:ci
+          cache-from: type=gha,scope=${{ matrix.image }}-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}-${{ matrix.arch }}
+      - name: Image size
+        run: docker image ls kaafila-${{ matrix.image }}:ci
+      - name: Trivy scan (fails on critical vulnerabilities that have a fix, and on secrets)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: kaafila-${{ matrix.image }}:ci
+          version: v0.77.0
+          scanners: vuln,secret
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          format: table
+      - name: Runs as non-root
+        run: |
+          user="$(docker image inspect --format '{{.Config.User}}' kaafila-${{ matrix.image }}:ci)"
+          echo "image user: $user"
+          test "$user" = "node"
+      - name: "API: migrate from the image, start it, check readiness"
+        if: matrix.image == 'api'
+        run: |
+          docker run -d --name pg -p 5432:5432 -e POSTGRES_DB=kaafila -e POSTGRES_USER=kaafila -e POSTGRES_PASSWORD=kaafila postgres:16-alpine
+          docker run -d --name redis -p 6379:6379 redis:7.4-alpine
+          for i in $(seq 1 30); do docker exec pg pg_isready -U kaafila -d kaafila && break; sleep 2; done
+          DB=postgresql://kaafila:kaafila@127.0.0.1:5432/kaafila?schema=public
+          docker run --rm --network host -e DATABASE_URL="$DB" kaafila-api:ci ./node_modules/.bin/prisma migrate deploy
+          docker run -d --name api --network host -e DATABASE_URL="$DB" -e REDIS_URL=redis://127.0.0.1:6379 -e RETENTION_ENABLED=false kaafila-api:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4000/v1/health/ready; then echo; exit 0; fi
+            sleep 2
+          done
+          docker logs api
+          exit 1
+      - name: "Web: start it and load the landing page"
+        if: matrix.image == 'web'
+        run: |
+          docker run -d --name web -p 3000:3000 kaafila-web:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/ -o /tmp/index.html; then
+              grep -q KAAFILA /tmp/index.html && echo "landing page OK" && exit 0
+            fi
+            sleep 2
+          done
+          docker logs web
+          exit 1

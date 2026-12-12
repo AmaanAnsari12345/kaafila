@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   typedRoutes: true,
+  // The Docker image (apps/web/Dockerfile) sets NEXT_OUTPUT=standalone to ship only traced server files.
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
+  outputFileTracingRoot: workspaceRoot,
   turbopack: {
     root: workspaceRoot
   },

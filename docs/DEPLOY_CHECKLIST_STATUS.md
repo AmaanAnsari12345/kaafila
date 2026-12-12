@@ -1,11 +1,12 @@
 # Deploy Checklist Status
 
-Date: 2026-12-02 (master launch prompt v3, Phase 0 lint). Previous passes: 2026-11-30 pre-launch infrastructure (`LocationPing` partitioning, socket load test, self-hosted map services); 2026-11-28 voice, calls, push, retention, deletion, enthusiast features.
+Date: 2026-12-13 (master launch prompt v3, Phase 0 Docker images). Previous: 2026-12-02 Phase 0 lint. Previous passes: 2026-11-30 pre-launch infrastructure (`LocationPing` partitioning, socket load test, self-hosted map services); 2026-11-28 voice, calls, push, retention, deletion, enthusiast features.
 
 ## Launch log (one line per step of `docs/LAUNCH_EXECUTION_PROMPT.md`)
 
 - 2026-12-02 — 0.1: fixes committed as 13c0df3 and pushed; worktree clean; `pnpm --filter @kaafila/api lint` exit 0. **Verified locally.**
 - 2026-12-02 — 0.2: `apps/web/eslint.config.mjs` added (`next lint` replaced by `eslint .`); 24 unescaped-apostrophe errors fixed; `pnpm lint` 4/4 packages pass with 0 errors and 7 warnings; web typecheck and build pass; `pnpm lint` added to CI after typecheck. **Verified locally**; CI run pending the push.
+- 2026-12-13 — 0.3 (in progress, not ticked): `.dockerignore` added (the old images copied `.env` and host `node_modules` into a layer); both Dockerfiles rebuilt: base pinned to `node:22.24.0-alpine3.25` by digest, `--frozen-lockfile`, production dependencies only in the final stage, npm/yarn/corepack removed, non-root `node` user, `HEALTHCHECK`; web ships the Next.js standalone server with `NEXT_PUBLIC_*` as build arguments; `prisma` moved to API dependencies so migrations run from the image. CI job `docker` (api and web × amd64 on `ubuntu-24.04`, arm64 on `ubuntu-24.04-arm`, actions pinned to SHAs) builds, runs Trivy v0.77.0 (fails on fixable critical CVEs and secrets), checks the non-root user, migrates and starts the API against Postgres and Redis, and loads the web landing page. **Verified locally:** frozen offline install accepts the lockfile; a production-only install runs `prisma migrate deploy` (3 migrations) and boots the API with `NODE_ENV=production` (`/v1/health` 200, readiness sees the database); web typecheck, lint (0 errors) and build pass. Docker build, Trivy and the Arm build run only in CI (no Docker here; Windows blocks the standalone symlink copy) — pending the push. Hostinger bundles no longer copy the Dockerfiles (they only build from the repository root).
 
 ## Verified on 2026-11-30
 

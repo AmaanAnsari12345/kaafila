@@ -12,7 +12,8 @@ const apiSourceDir = path.join(rootDir, "apps", "api");
 const sharedSourceDir = path.join(rootDir, "packages", "shared");
 const tsconfigBasePath = path.join(rootDir, "tsconfig.base.json");
 
-const appIgnoreNames = new Set(["node_modules", ".next", "dist", "coverage", ".turbo"]);
+// Dockerfiles build from the monorepo root (apps/*/Dockerfile) and do not work inside a bundle.
+const appIgnoreNames = new Set(["node_modules", ".next", "dist", "coverage", ".turbo", "Dockerfile"]);
 const sharedIgnoreNames = new Set(["node_modules", "dist-test", "__tests__"]);
 const ignoreSuffixes = [".tsbuildinfo"];
 

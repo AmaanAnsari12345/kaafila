@@ -4,10 +4,18 @@ All variables are documented in [`.env.example`](../.env.example).
 
 ## Topology
 
-- **Web** (`apps/web`): Vercel (`infra/vercel.json`, regions `bom1`, `sin1`) or any Node host (`next start`). Build needs the shared package built first (`turbo build` handles it).
+- **Web** (`apps/web`): Vercel (`infra/vercel.json`, regions `bom1`, `sin1`) or any Node host (`next start`), or the container image (`apps/web/Dockerfile`, below). Build needs the shared package built first (`turbo build` handles it).
 - **API + realtime** (`apps/api`): container (`apps/api/Dockerfile`) on Fly.io, Render, Railway, ECS or similar. Run **≥ 2 replicas behind sticky sessions**; the Socket.IO Redis adapter is enabled automatically.
 - **PostgreSQL 16+** (managed; PostGIS optional), **Redis 7** (managed), **LiveKit** (cloud or self-hosted with TURN).
 - **Geo services**: self-hosted OSRM, Nominatim and Overpass from [`infra/geo/docker-compose.geo.yml`](../infra/geo/README.md) (one 64 GB box covers India to start) or paid providers; commercial Open-Meteo key.
+
+## Container images
+
+Both images build from the repository root and run on `linux/amd64` and `linux/arm64` (CI builds and scans both on every pull request).
+
+- **API**: `docker build -f apps/api/Dockerfile -t kaafila-api .` Runs `node dist/main.js` as the non-root `node` user on port 4000. Apply migrations from the same image before starting a new version: `docker run --rm -e DATABASE_URL=... kaafila-api ./node_modules/.bin/prisma migrate deploy`.
+- **Web**: `docker build -f apps/web/Dockerfile --build-arg NEXT_PUBLIC_API_BASE_URL=https://api.example.com --build-arg NEXT_PUBLIC_SOCKET_URL=https://api.example.com ... -t kaafila-web .` The `NEXT_PUBLIC_*` values are compiled into the browser bundle, so they are **build arguments**: build one web image per environment. Runs the Next.js standalone server as `node` on port 3000.
+- The base image is pinned by tag and digest in both Dockerfiles; update both together. `.dockerignore` keeps `.env` files and local `node_modules` out of the build context.
 
 ## Web variables
 

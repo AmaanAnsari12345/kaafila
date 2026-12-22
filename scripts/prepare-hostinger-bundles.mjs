@@ -75,6 +75,8 @@ function createApiEnvTemplate() {
     "ANTHROPIC_API_KEY=replace_me",
     "ASSISTANT_MODEL=claude-opus-5-5",
     "ASSISTANT_VOICE_EFFORT=low",
+    "ASSISTANT_MONTHLY_LIMIT=300",
+    "AI_DAILY_SPEND_LIMIT_USD=10",
     "VAPID_PUBLIC_KEY=replace_me",
     "VAPID_PRIVATE_KEY=replace_me",
     "VAPID_SUBJECT=mailto:support@your-web-domain.com",

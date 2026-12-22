@@ -39,15 +39,17 @@ export class UsersService {
 
   /** Data export (DPDP Act / GDPR access request). */
   async exportData(id: string) {
-    const [user, vehicles, memberships, sos, posts, expenses, subscriptions] = await Promise.all([
+    const [user, vehicles, memberships, sos, posts, expenses, subscriptions, assistantMessages, aiUsage] = await Promise.all([
       this.prisma.user.findUnique({ where: { id } }),
-      this.prisma.vehicle.findMany({ where: { userId: id }, include: { maintenance: true, reminders: true, documents: true } }),
+      this.prisma.vehicle.findMany({ where: { userId: id }, include: { maintenance: true, reminders: true, documents: true, fuelLogs: true, mods: true } }),
       this.prisma.convoyMember.findMany({ where: { userId: id }, include: { convoy: { select: { id: true, name: true, createdAt: true } } } }),
       this.prisma.sosIncident.findMany({ where: { userId: id } }),
       this.prisma.post.findMany({ where: { authorId: id } }),
       this.prisma.expense.findMany({ where: { paidById: id } }),
-      this.prisma.subscription.findMany({ where: { userId: id }, include: { payments: true } })
+      this.prisma.subscription.findMany({ where: { userId: id }, include: { payments: true } }),
+      this.prisma.assistantMessage.findMany({ where: { userId: id }, orderBy: { createdAt: "asc" } }),
+      this.prisma.aiUsage.findMany({ where: { userId: id }, orderBy: { createdAt: "asc" } })
     ]);
-    return { exportedAtIso: new Date().toISOString(), user, vehicles, memberships, sos, posts, expenses, subscriptions };
+    return { exportedAtIso: new Date().toISOString(), user, vehicles, memberships, sos, posts, expenses, subscriptions, assistantMessages, aiUsage };
   }
 }

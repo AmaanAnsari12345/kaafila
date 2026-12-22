@@ -25,7 +25,8 @@ Both images build from the repository root and run on `linux/amd64` and `linux/a
 
 Required: `DATABASE_URL`, `REDIS_URL`, `PUBLIC_APP_URL` (comma-separated allowed origins), `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`.
 Geo: `ROUTING_PROVIDER`, `OSRM_BASE_URL` or `GOOGLE_MAPS_API_KEY`, `GEOCODER_BASE_URL`, `OVERPASS_BASE_URL`, `WEATHER_BASE_URL`, `OPEN_METEO_API_KEY`, `OSM_USER_AGENT`.
-Voice: `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `LIVEKIT_WS_URL`. AI: `ANTHROPIC_API_KEY`, `ASSISTANT_MODEL`, `ASSISTANT_EFFORT`.
+Voice: `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `LIVEKIT_WS_URL`. AI: `ANTHROPIC_API_KEY`, `ASSISTANT_MODEL`, `ASSISTANT_EFFORT`, `ASSISTANT_VOICE_EFFORT`; limits `ASSISTANT_HOURLY_LIMIT`, `ASSISTANT_MONTHLY_LIMIT`, `ASSISTANT_PUBLIC_DAILY_LIMIT`, `AI_DAILY_SPEND_LIMIT_USD` (an estimate from list prices; also set a spend limit in the Claude Console).
+Logs: `LOG_FORMAT` (`json` in production). Every response carries `x-request-id`; search the logs for the reference a user quotes.
 Billing: `PRICE_TAX_MODE`, `GST_RATE`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `RAZORPAY_PLAN_ID_DRIVE`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID_DRIVE`.
 Never set `ALLOW_DEV_TOKEN` in production — the API refuses to boot with it.
 

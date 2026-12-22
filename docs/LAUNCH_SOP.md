@@ -19,7 +19,7 @@ The practical sequence for taking KAAFILA from a local preview to a paid product
 
 ## Phase 3: Prove it on staging
 
-1. `pnpm --filter @kaafila/api test:smoke` against staging (21 end-to-end flows).
+1. `pnpm --filter @kaafila/api test:smoke` against staging (22 end-to-end flows and 13 AI tests; the AI tests use a local stand-in and spend nothing).
 2. Socket load test against staging at the pilot's expected size and then 2× it; it must pass the p95 < 1 s fan-out target:
 
    ```bash

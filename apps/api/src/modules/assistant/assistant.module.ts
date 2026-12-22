@@ -7,6 +7,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { AuthenticatedUser } from "../auth/auth.service";
 import { CurrentUser } from "../auth/current-user.decorator";
 import { SupabaseAuthGuard } from "../auth/supabase-auth.guard";
+import { GarageModule } from "../garage/garage.module";
 import { IntelModule } from "../intel/intel.module";
 import { TrackingModule } from "../tracking/tracking.module";
 import { AssistantService, type AnswerSink } from "./assistant.service";
@@ -112,7 +113,7 @@ export class AssistantController {
 }
 
 @Module({
-  imports: [TrackingModule, IntelModule],
+  imports: [TrackingModule, IntelModule, GarageModule],
   controllers: [AssistantController],
   providers: [AssistantService]
 })

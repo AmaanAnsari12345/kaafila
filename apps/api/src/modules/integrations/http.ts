@@ -1,3 +1,5 @@
+import { breakerFor } from "../../shared/resilience/circuit-breaker";
+
 export class UpstreamError extends Error {
   constructor(
     message: string,
@@ -7,19 +9,35 @@ export class UpstreamError extends Error {
   }
 }
 
+/** Failures that say the service is unwell. A 4xx is about our request, so it doesn't count. */
+const unwell = (status: number) => status >= 500 || status === 429;
+
+/**
+ * JSON over HTTP with a timeout and a circuit breaker per host. Error messages carry the host and
+ * status only: response bodies and URLs can contain coordinates and end up in logs.
+ */
 export async function fetchJson<T>(url: string, init: RequestInit & { timeoutMs?: number } = {}): Promise<T> {
+  const { timeoutMs = 8000, ...request } = init;
+  const host = new URL(url).host;
+  const breaker = breakerFor(host);
+  if (!breaker.tryAcquire()) throw new UpstreamError(`${host} is paused after repeated failures`);
+
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), init.timeoutMs ?? 8000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(url, { ...init, signal: controller.signal });
+    const res = await fetch(url, { ...request, signal: controller.signal });
     if (!res.ok) {
-      const body = await res.text().catch(() => "");
-      throw new UpstreamError(`${new URL(url).host} responded ${res.status}: ${body.slice(0, 200)}`, res.status);
+      await res.body?.cancel().catch(() => undefined);
+      throw new UpstreamError(`${host} responded ${res.status}`, res.status);
     }
-    return (await res.json()) as T;
+    const data = (await res.json()) as T;
+    breaker.success();
+    return data;
   } catch (err) {
-    if (err instanceof UpstreamError) throw err;
-    throw new UpstreamError(`${new URL(url).host} request failed: ${(err as Error).message}`);
+    const error = err instanceof UpstreamError ? err : new UpstreamError(`${host} request failed: ${controller.signal.aborted ? `no answer in ${timeoutMs / 1000} s` : (err as Error).message}`);
+    if (error.status === undefined || unwell(error.status)) breaker.failure(error.message);
+    else breaker.success();
+    throw error;
   } finally {
     clearTimeout(timer);
   }

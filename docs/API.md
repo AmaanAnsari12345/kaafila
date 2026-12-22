@@ -30,9 +30,10 @@ Public routes (no auth) are marked 🌐.
 - `POST|DELETE /garage/vehicles/:id/maintenance[/:recordId]` — passing `reminderId` rolls that reminder forward.
 - `POST|DELETE /garage/vehicles/:id/reminders[/:reminderId]`, `POST|DELETE /garage/vehicles/:id/documents[/:documentId]`
 - `POST /garage/vehicles/:id/telemetry` — OBD readings + DTCs; returns interpreted flags (history kept on Drive). `GET` for history.
-- `GET|POST /garage/vehicles/:id/fuel`, `DELETE /garage/vehicles/:id/fuel/:entryId` — fill-ups; `GET` returns entries plus full-to-full economy (`averageEconomy`, `bestEconomy`, `costPerKmMinor`) in km/L or km/kWh.
+- `GET|POST /garage/vehicles/:id/fuel`, `DELETE /garage/vehicles/:id/fuel/:entryId` — fill-ups; `GET` returns entries plus full-to-full economy (`averageEconomy`, `bestEconomy`, `costPerKmMinor`) in km/L, km/kg (CNG) or km/kWh (EV).
 - `GET|POST /garage/vehicles/:id/mods`, `DELETE /garage/vehicles/:id/mods/:modId` — build sheet (up to 100 parts; shown on the public showcase).
 - `GET /garage/vehicles/:id/drive-score?days=30` — smooth-driving score from the car's stored pings.
+- `GET /garage/vehicles/:id/health` — `{ vehicleId, name, economyUnit, health, costs }`, owner only. `health`: upkeep score (null until something is logged), one item each for servicing, documents, fault codes, charging, cooling and economy (`good`, `watch`, `attention`, `no_data`), and trend points for the last 90 days. `costs`: 12 months of fuel, servicing and modifications, average per month and cost per km (fuel and servicing only; null under 100 km).
 
 ## Devices
 - `GET /devices`, `POST /devices`, `DELETE /devices/:id`, `POST /devices/:id/heartbeat`, `GET /devices/vehicles/:vehicleId`
@@ -77,6 +78,13 @@ Public routes (no auth) are marked 🌐.
 - `POST /assistant/stream` (same body) — Server-Sent Events: `delta` `{ text }`, `tool` `{ name }`, `meta` `{ firstTokenMs }`, `done` `{ mode, model?, toolsUsed, totalMs }`, `error`. Errors raised before the first event (auth, membership, rate limit) return a normal JSON status. Closing the connection aborts the model call. 30/min per user plus `ASSISTANT_HOURLY_LIMIT`.
 - 🌐 `POST /assistant/help/stream` `{ message, voice?, history? }` — app-help mode for signed-out visitors: no tools, no convoy data, 15 per client per hour and `ASSISTANT_PUBLIC_DAILY_LIMIT` per day overall.
 
+## AI features
+Each takes 10 calls a minute per person, plus `ASSISTANT_HOURLY_LIMIT`, `ASSISTANT_MONTHLY_LIMIT` and `AI_DAILY_SPEND_LIMIT_USD`. Photos: JPEG, PNG or WebP up to 5 MB, checked by content; sent to the AI provider and not stored.
+- `GET /ai/quota` — `{ available, used, limit, resetsAtIso }` for this month.
+- `POST /ai/mechanic` (multipart or JSON) `{ vehicleId?, symptoms?, dtcs?, photo? }` — a `MechanicReport`: urgency (`info`, `monitor`, `soon`, `stop_now`), likely causes, do now, do not, checks, what to tell the workshop, decoded fault codes. Fixed safety rules run first and the model can raise the urgency but never lower it. Explorer, no key, over a limit or a model failure: the same report from rules alone (`mode: "rules"`).
+- `POST /ai/scan` (multipart, Drive) `{ kind: "fuel_bill" | "service_invoice" | "document", vehicleId?, photo }` — `{ readable, fields, warnings }`. Saves nothing. 402 on Explorer, 429 over a limit, 503 when AI is unavailable.
+- `POST /ai/trip` `{ text, utcOffsetMinutes, lat?, lng? }` — a `TripPlan`: places found by the geocoder, distance and time from the router, a day timeline with breaks. Creates nothing.
+
 ## Voice & journeys
 - `GET /voice/status` — whether LiveKit is configured.
 - `GET /voice/convoys/:id/channels`, `POST /voice/convoys/:id/livekit-token?channelId=` — drivers may publish microphone only (no camera or screen while driving); viewers and family are listen-only.
@@ -97,4 +105,5 @@ Public routes (no auth) are marked 🌐.
 - `GET /admin/meetups/pending`, `POST /admin/meetups/:id/review`
 - `GET|POST /admin/announcements`, `DELETE /admin/announcements/:id` (admin)
 - `GET /admin/flags` — registry features (stage, target, enabled, rollout %, overridden) plus ad-hoc flags. `PUT /admin/flags/:key` (admin), `GET /admin/audit` (admin)
+- `GET /admin/ai` (admin) — estimated AI spend and answers by day and by feature, limits in force, people at the monthly limit (a count, no names), and the state of each outside service.
 - `POST /admin/maintenance/retention` (admin) — run the data-retention job now; returns the monthly `LocationPing` partitions created (`partitionsCreated`) and dropped (`partitionsDropped`), and counts removed per table.

@@ -57,11 +57,12 @@ export class PlacesService {
   /**
    * Nearby POIs from OpenStreetMap through Overpass, cached per category + geohash-5 cell
    * (~5 km) for one hour so a whole convoy asking the same question costs one upstream call.
+   * If Overpass is down, results up to a week old are served: fuel stations and hospitals rarely move.
    */
   async nearby(category: PoiCategory, at: GeoPoint, radiusMeters = 8000, limit = 25): Promise<Poi[]> {
     const cell = geohashEncode(at, 5);
     const radiusBucket = radiusMeters <= 3000 ? 3000 : radiusMeters <= 8000 ? 8000 : 20000;
-    const raw = await this.redis.remember(`poi:${category}:${cell}:${radiusBucket}`, 3600, async () => {
+    const raw = await this.redis.rememberStale(`poi:${category}:${cell}:${radiusBucket}`, 3600, 7 * 86_400, async () => {
       if (!(await this.redis.allow("overpass:minute", 30, 60))) throw new Error("Places search is busy, try again shortly");
       const body = new URLSearchParams({ data: overpassQuery(category, at.lat, at.lng, radiusBucket, 60) });
       const data = await fetchJson<{ elements: OverpassElement[] }>(this.config.getOrThrow<string>("OVERPASS_BASE_URL"), {
@@ -97,7 +98,8 @@ export class PlacesService {
     if (points.length === 0) return [];
     const rounded = points.slice(0, 8).map((p) => ({ lat: Number(p.lat.toFixed(2)), lng: Number(p.lng.toFixed(2)) }));
     const key = `wx:${rounded.map((p) => `${p.lat},${p.lng}`).join("|")}`;
-    return this.redis.remember(key, 900, async () => {
+    // Weather goes out of date quickly, so an outage is covered for at most an hour.
+    return this.redis.rememberStale(key, 900, 3600, async () => {
       const params = new URLSearchParams({
         latitude: rounded.map((p) => p.lat).join(","),
         longitude: rounded.map((p) => p.lng).join(","),

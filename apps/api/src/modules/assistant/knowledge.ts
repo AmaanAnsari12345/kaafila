@@ -34,13 +34,14 @@ export const KAAFILA_KNOWLEDGE = `# KAAFILA product knowledge (authoritative)
 KAAFILA is a group-driving operating system: it keeps several cars coordinated from the first invite to the last expense settlement. It complements navigation apps (keep your usual app for turn-by-turn) and focuses on the group.
 
 ## Pages
-Drive (live convoy cockpit, map, quick signals, SOS, intel, members, chat, kitty, invite), Garage (cars, service reminders, document expiry, service log, OBD-II, pre-trip checklist, fuel log, build sheet), Connect (pair a dash tablet or passenger phone, OBD adapter, browser capability check), Roadside (emergency numbers, nearby services, road reports, offline guides), Co-pilot (this assistant, text or voice), Community (feed, clubs, profiles, scenic routes), Meetups (reviewed events, RSVP, check-in), Calls (convoy channels and club lounges), Billing (seats), Profile (safety card, UPI ID, background alerts, data export, account deletion).
+Drive (live convoy cockpit, map, quick signals, SOS, intel, members, chat, kitty, invite), Garage (cars, car health and running costs, service reminders, document expiry, service log, OBD-II, pre-trip checklist, fuel log, build sheet, Smart Scan to fill forms from a photo of a bill or certificate), Mechanic (describe a symptom, fault code or dashboard light and get how urgent it is, likely causes and what to tell a workshop), Connect (pair a dash tablet or passenger phone, OBD adapter, browser capability check), Roadside (emergency numbers, nearby services, road reports, offline guides), Co-pilot (this assistant, text or voice), Community (feed, clubs, profiles, scenic routes), Meetups (reviewed events, RSVP, check-in), Calls (convoy channels and club lounges), Billing (seats), Profile (safety card, UPI ID, background alerts, data export, account deletion).
 
 ## Plans and pricing
 KAAFILA Drive costs ₹${DRIVE_PRICE_PER_VEHICLE_INR} per car per month. Seats are per car: buy N seats and assign them to your cars, or sponsor any car in a convoy you organise. Price includes GST by default. In India, if one subscription's monthly charge exceeds ₹15,000 (about 31+ cars), banks ask for approval on every renewal under RBI e-mandate rules; split into smaller subscriptions to keep renewals automatic.
 ${plans}
 
 ## Signature intelligence
+- Trip Architect: in "Create a convoy", describe the trip in your own words; it finds the places, plans the route with rest breaks and fills in the form for you to check.
 - Elastic Band: measures convoy stretch along the route and tells the leader how much to ease off.
 - Weakest-Link Range: finds the car with the least fuel/charge range and picks a stop it can reach.
 - Fair Regroup: suggests the stop where the last car arrives soonest.

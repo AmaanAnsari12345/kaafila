@@ -4,11 +4,18 @@
 /* Fuel log: full-tank-to-full-tank economy                           */
 /* ------------------------------------------------------------------ */
 
+/** What the car's fuel is sold in, and the matching economy unit. */
+export function fuelUnits(fuelType?: string | null): { unit: "L" | "kg" | "kWh"; economyUnit: "km/L" | "km/kg" | "km/kWh" } {
+  if (fuelType === "ev") return { unit: "kWh", economyUnit: "km/kWh" };
+  if (fuelType === "cng") return { unit: "kg", economyUnit: "km/kg" };
+  return { unit: "L", economyUnit: "km/L" };
+}
+
 export interface FuelEntry {
   id: string;
   filledAtIso: string;
   odometerKm: number;
-  /** litres, or kWh for EVs */
+  /** in the car's own unit, see fuelUnits */
   quantity: number;
   totalCostMinor: number;
   isFullTank: boolean;

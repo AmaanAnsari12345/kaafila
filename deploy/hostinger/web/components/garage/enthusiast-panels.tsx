@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { Fuel, Trash2, Wrench } from "lucide-react";
-import { MOD_CATEGORIES, MOD_CATEGORY_LABEL, type FuelEconomyReport, type ModCategory } from "@kaafila/shared";
+import { MOD_CATEGORIES, MOD_CATEGORY_LABEL, validDay, type FuelEconomyReport, type ModCategory } from "@kaafila/shared";
 import { api, errorMessage } from "@/lib/api";
 import { useLoad } from "@/lib/hooks";
-import { cn, formatDateTime, inr } from "@/lib/utils";
+import { cn, dayToIso, formatDateTime, inr, today } from "@/lib/utils";
+import { ScanButton } from "@/components/ai/scan-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle, Empty, Field, Input, Notice, Select } from "@/components/ui/field";
@@ -26,11 +27,13 @@ export function FuelPanel({ vehicleId, odometerKm, notify }: { vehicleId: string
   const [cost, setCost] = useState("");
   const [full, setFull] = useState(true);
   const [station, setStation] = useState("");
+  const [on, setOn] = useState(today);
+  const [saves, setSaves] = useState(0);
 
   const add = async () => {
     try {
       await api.post(`/garage/vehicles/${vehicleId}/fuel`, {
-        filledAt: new Date().toISOString(),
+        filledAt: dayToIso(on),
         odometerKm: Number(odo),
         quantity: Number(qty),
         totalCostMinor: Math.round(Number(cost) * 100),
@@ -39,6 +42,8 @@ export function FuelPanel({ vehicleId, odometerKm, notify }: { vehicleId: string
       });
       setQty("");
       setCost("");
+      setOn(today());
+      setSaves((n) => n + 1);
       data.reload();
       notify("Fill-up logged");
     } catch (err) {
@@ -57,7 +62,20 @@ export function FuelPanel({ vehicleId, odometerKm, notify }: { vehicleId: string
       </div>
       <Card>
         <CardTitle eyebrow="Fuel log" title="Log a fill-up" right={<Fuel className="h-4 w-4 text-primary" />} />
-        <div className="grid gap-2 sm:grid-cols-5">
+        <ScanButton
+          key={saves}
+          kind="fuel_bill"
+          vehicleId={vehicleId}
+          label="Scan the bill"
+          onFields={(f) => {
+            setQty(f.quantity === null ? "" : String(f.quantity));
+            setCost(f.totalAmount === null ? "" : String(f.totalAmount));
+            if (f.odometerKm !== null) setOdo(String(f.odometerKm));
+            if (f.station) setStation(f.station);
+            if (validDay(f.date)) setOn(f.date);
+          }}
+        />
+        <div className="grid gap-2 sm:grid-cols-3">
           <Field label="Odometer (km)">
             <Input inputMode="numeric" value={odo} onChange={(ev) => setOdo(ev.target.value.replace(/\D/g, ""))} />
           </Field>
@@ -67,6 +85,9 @@ export function FuelPanel({ vehicleId, odometerKm, notify }: { vehicleId: string
           <Field label="Total paid (₹)">
             <Input inputMode="decimal" value={cost} onChange={(ev) => setCost(ev.target.value.replace(/[^\d.]/g, ""))} />
           </Field>
+          <Field label="Date">
+            <Input type="date" value={on} max={today()} onChange={(ev) => setOn(ev.target.value)} />
+          </Field>
           <Field label="Station (optional)">
             <Input value={station} onChange={(ev) => setStation(ev.target.value)} maxLength={120} />
           </Field>
@@ -74,7 +95,7 @@ export function FuelPanel({ vehicleId, odometerKm, notify }: { vehicleId: string
             <input type="checkbox" checked={full} onChange={(ev) => setFull(ev.target.checked)} className="accent-cyan-400" /> Filled to full
           </label>
         </div>
-        <Button className="mt-3" onClick={add} disabled={!odo || !qty || !cost}>
+        <Button className="mt-3" onClick={add} disabled={!odo || !qty || !cost || !on}>
           Log fill-up
         </Button>
         <p className="mt-2 text-xs text-muted-foreground">Mileage is measured between two full-tank fills, counting any partial top-ups in between — the most accurate method.</p>

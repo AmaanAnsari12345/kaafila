@@ -1142,3 +1142,25 @@ model AssistantMessage {
 
   @@index([userId, createdAt])
 }
+
+/// One row per AI answer: which feature, how many tokens and what it roughly cost. Never any content.
+model AiUsage {
+  id               String   @id @default(cuid())
+  /// null for the signed-out help assistant and for deleted accounts
+  userId           String?
+  feature          String
+  model            String?
+  /// ok | refusal | invalid | error | aborted
+  outcome          String
+  inputTokens      Int      @default(0)
+  cacheReadTokens  Int      @default(0)
+  cacheWriteTokens Int      @default(0)
+  outputTokens     Int      @default(0)
+  /// estimate in millionths of a US dollar, from list prices
+  costMicros       Int      @default(0)
+  latencyMs        Int      @default(0)
+  createdAt        DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+}

@@ -14,6 +14,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { encodePolyline } from "@kaafila/shared";
+import { bootApi } from "./support/boot.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -32,13 +33,7 @@ Object.assign(process.env, {
   RETENTION_ENABLED: "false",
   ANTHROPIC_API_KEY: ""
 });
-if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required for the smoke test");
-
-const { Test } = require("@nestjs/testing");
-const { ValidationPipe } = require("@nestjs/common");
 const request = require("supertest");
-const { AppModule } = require(path.join(here, "../dist/app.module.js"));
-const { RedisService } = require(path.join(here, "../dist/shared/redis/redis.service.js"));
 const { PrismaService } = require(path.join(here, "../dist/shared/prisma/prisma.service.js"));
 const { io } = createRequire(path.join(here, "../../web/package.json"))("socket.io-client");
 
@@ -68,22 +63,7 @@ const D = { lat: 18.5204, lng: 73.8567 };
 const along = (t) => ({ lat: O.lat + (D.lat - O.lat) * t, lng: O.lng + (D.lng - O.lng) * t });
 
 before(async () => {
-  let builder = Test.createTestingModule({ imports: [AppModule] });
-  if (process.env.SMOKE_REDIS_MOCK === "1") {
-    const RedisMock = require("ioredis-mock");
-    const mock = Object.create(RedisService.prototype);
-    mock.client = new RedisMock();
-    mock.create = () => new RedisMock();
-    mock.logger = { warn() {}, log() {} };
-    builder = builder.overrideProvider(RedisService).useValue(mock);
-  }
-  const moduleRef = await builder.compile();
-  app = moduleRef.createNestApplication({ rawBody: true, logger: ["error", "warn"] });
-  app.setGlobalPrefix("v1");
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
-  await app.listen(0);
-  http = app.getHttpServer();
-  baseUrl = `http://127.0.0.1:${http.address().port}`;
+  ({ app, http, baseUrl } = await bootApi());
 });
 
 after(async () => {
@@ -371,6 +351,36 @@ test("enthusiast: fuel economy, build sheet, drive score", async () => {
   const score = await api("get", `/garage/vehicles/${S.a1}/drive-score?days=30`, AARAV);
   assert.equal(score.status, 200, JSON.stringify(score.body));
   assert.ok(score.body.samples >= 2, JSON.stringify(score.body));
+});
+
+test("car health and running costs: owner only, figures from the logs", async () => {
+  const made = await api("post", "/garage/vehicles", AARAV, { type: "car", name: "Dzire CNG", fuelType: "cng", odometerKm: 20_000 });
+  assert.equal(made.status, 201, JSON.stringify(made.body));
+  const car = made.body.id;
+  const ago = (d) => new Date(Date.now() - d * 86_400_000).toISOString();
+  const empty = await api("get", `/garage/vehicles/${car}/health`, AARAV);
+  assert.equal(empty.status, 200, JSON.stringify(empty.body));
+  assert.equal(empty.body.health.upkeepScore, null, "nothing logged means no score, not a perfect one");
+  assert.equal(empty.body.costs.costPerKmMinor, null);
+
+  for (const [odometerKm, day] of [[20_000, 6], [20_250, 3], [20_500, 1]])
+    assert.equal((await api("post", `/garage/vehicles/${car}/fuel`, AARAV, { filledAt: ago(day), odometerKm, quantity: 10, totalCostMinor: 80_000, isFullTank: true })).status, 201);
+  assert.equal((await api("post", `/garage/vehicles/${car}/maintenance`, AARAV, { type: "general_service", title: "Service", costMinor: 260_000, performedAt: ago(2) })).status, 201);
+  assert.equal((await api("post", `/garage/vehicles/${car}/mods`, AARAV, { category: "wheels", name: "Alloys", costMinor: 900_000 })).status, 201);
+  assert.equal((await api("post", `/garage/vehicles/${car}/reminders`, AARAV, { type: "engine_oil", title: "Engine oil", dueOdometerKm: 20_400 })).status, 201);
+
+  const r = (await api("get", `/garage/vehicles/${car}/health`, AARAV)).body;
+  assert.equal(r.economyUnit, "km/kg");
+  assert.equal(r.costs.fuelMinor, 240_000);
+  assert.equal(r.costs.runningMinor, 500_000, "modifications are not a running cost");
+  assert.equal(r.costs.modsMinor, 900_000);
+  assert.equal(r.costs.distanceKm, 500);
+  assert.equal(r.costs.costPerKmMinor, 1000, "5,000 rupees over 500 km");
+  assert.equal(r.costs.months.length, 12);
+  assert.equal(r.health.items.find((i) => i.id === "service").state, "attention", "the oil change is 100 km overdue");
+  assert.ok(r.health.upkeepScore < 100);
+  assert.deepEqual(r.health.economy.map((p) => p.value), [25, 25]);
+  assert.equal((await api("get", `/garage/vehicles/${car}/health`, ZARA)).status, 403);
 });
 
 test("scenic routes: share from a road-routed convoy, rate, list", async () => {

@@ -23,6 +23,7 @@ export interface RetentionReport {
   webhookEvents: number;
   roadReports: number;
   assistantMessages: number;
+  aiUsage: number;
   durationMs: number;
 }
 
@@ -191,12 +192,13 @@ export class RetentionService implements OnModuleInit, OnModuleDestroy {
 
     const day = 86_400_000;
     const now = Date.now();
-    const [shareLinks, pairings, webhookEvents, roadReports, assistantMessages] = await Promise.all([
+    const [shareLinks, pairings, webhookEvents, roadReports, assistantMessages, aiUsage] = await Promise.all([
       this.prisma.shareLink.deleteMany({ where: { OR: [{ expiresAt: { lt: new Date(now - 30 * day) } }, { revokedAt: { lt: new Date(now - 30 * day) } }] } }),
       this.prisma.devicePairing.deleteMany({ where: { expiresAt: { lt: new Date(now - day) } } }),
       this.prisma.webhookEvent.deleteMany({ where: { receivedAt: { lt: new Date(now - 90 * day) } } }),
       this.prisma.roadReport.deleteMany({ where: { expiresAt: { lt: new Date(now - 30 * day) } } }),
-      this.prisma.assistantMessage.deleteMany({ where: { createdAt: { lt: new Date(now - 90 * day) } } })
+      this.prisma.assistantMessage.deleteMany({ where: { createdAt: { lt: new Date(now - 90 * day) } } }),
+      this.prisma.aiUsage.deleteMany({ where: { createdAt: { lt: new Date(now - 400 * day) } } })
     ]);
 
     const report: RetentionReport = {
@@ -210,6 +212,7 @@ export class RetentionService implements OnModuleInit, OnModuleDestroy {
       webhookEvents: webhookEvents.count,
       roadReports: roadReports.count,
       assistantMessages: assistantMessages.count,
+      aiUsage: aiUsage.count,
       durationMs: Date.now() - started
     };
     await this.audit.record(actorId, "retention.run", "platform", "retention", report as unknown as Record<string, unknown>);

@@ -259,7 +259,7 @@ export function Cockpit() {
           <p className="truncate text-sm text-muted-foreground">
             {live
               ? `${detail.data?.originName ?? "Start"} → ${detail.data?.destinationName ?? "Destination"} · you are ${myRole ?? "…"}`
-              : "Simulated cars running the real intelligence engine. Sign in to drive for real."}
+              : `Simulated cars running the real intelligence engine. ${status === "signed_in" ? "Create or join a convoy" : "Sign in"} to drive for real.`}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

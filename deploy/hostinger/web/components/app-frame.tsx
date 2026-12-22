@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { CarFront, Compass, CreditCard, LifeBuoy, LogIn, LogOut, Menu, Plug, Shield, Sparkles, Users, CalendarDays, Video, X } from "lucide-react";
+import { CarFront, Compass, CreditCard, LifeBuoy, LogIn, LogOut, Menu, Plug, Shield, Sparkles, Stethoscope, Users, CalendarDays, Video, X } from "lucide-react";
 import { VoiceLauncher } from "@/components/voice/voice-launcher";
 import { useState } from "react";
 import { useAuth } from "@/lib/auth";
@@ -69,7 +69,8 @@ export function AppFrame({ children }: { children: ReactNode }) {
                 <Badge variant={me.plan === "explorer" ? "neutral" : "default"} className="hidden sm:inline-flex">
                   {me.plan === "explorer" ? "Explorer" : me.plan === "drive" ? "Drive" : "Fleet"}
                 </Badge>
-                <Link href="/profile" className="hidden max-w-40 truncate text-sm text-muted-foreground hover:text-foreground sm:block">
+                {/* The extra Admin link leaves no room for the name on small laptops. */}
+                <Link href="/profile" className={cn("hidden max-w-40 truncate text-sm text-muted-foreground hover:text-foreground sm:block", isStaff && "xl:max-2xl:hidden")}>
                   {me.displayName}
                 </Link>
                 <button type="button" onClick={() => void signOut()} className="rounded-lg p-2 text-muted-foreground hover:bg-white/10" aria-label="Sign out" title="Sign out">
@@ -96,7 +97,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
               </button>
             </div>
             <div className="grid gap-1">
-              {[...NAV, ...(isStaff ? [{ href: "/admin", label: "Admin", icon: Shield } as const] : []), { href: "/profile", label: "Profile & safety card", icon: Users } as const].map((item) => (
+              {[...NAV, { href: "/mechanic", label: "AI Mechanic", icon: Stethoscope } as const, ...(isStaff ? [{ href: "/admin", label: "Admin", icon: Shield } as const] : []), { href: "/profile", label: "Profile & safety card", icon: Users } as const].map((item) => (
                 <Link key={item.href} href={item.href} onClick={() => setOpen(false)} className={cn("flex items-center gap-3 rounded-lg px-3 py-3 text-sm", pathname.startsWith(item.href) ? "bg-white/[0.08]" : "hover:bg-white/5")}>
                   <item.icon className="h-4 w-4" />
                   {item.label}

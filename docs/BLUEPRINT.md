@@ -98,9 +98,13 @@ Legend: **Built** = implemented in this repository in this pass (API and/or web)
 | Document vault with expiry alerts (insurance, registration, pollution certificate, permit, FASTag, licence) | Built (metadata; file storage via signed URLs Roadmap) |
 | Pre-trip checklist | Built |
 | OBD-II over Web Bluetooth (ELM327 BLE): RPM, speed, coolant, fuel level, voltage, load, DTCs | Built (Chrome/Edge only) |
-| Fuel log with full-to-full economy (km/L or km/kWh), best economy, cost per km | Built |
+| Fuel log with full-to-full economy (km/L, km/kg for CNG or km/kWh), best economy, cost per km | Built |
 | Build sheet: modifications by category, shown on the public garage showcase | Built |
 | Smooth-driving score from stored pings (harsh braking ≥ 0.35 g, harsh acceleration ≥ 0.30 g, debounced; needs ≥ 5 km) | Built (beta; GPS-speed derived, not an insurance score) |
+| Car health: upkeep score from overdue, expired or changing items; charging-voltage, engine-temperature and economy trends. Information only, never "safe to drive" | Built (beta) |
+| Running costs: last 12 months of fuel, servicing and modifications, average per month, cost per km | Built (beta) |
+| AI Mechanic: symptoms, fault codes or a photo → urgency, likely causes, what to do and what to tell the workshop. Fixed safety rules set a minimum urgency the model can't lower, and run on the phone with no signal | Built (beta; answer quality with a live key not yet verified) |
+| Smart Scan: a photo of a fuel bill, service invoice or document fills in the form for the owner to check and save | Built (beta, Drive; reading accuracy with a live key not yet verified) |
 | Workshop marketplace / bookings | Roadmap (2027 Q4) |
 
 ### 3.5 Social, clubs, meetups
@@ -121,9 +125,16 @@ In-journey assistant on Claude (`claude-opus-5-5`) with tools that read live con
 
 Why Messages API + tool use rather than Managed Agents: the tools are sub-second reads against our own database, no sandbox is needed, and in-car latency matters. Managed Agents remains an option for long-running, multi-step planning jobs (e.g. "plan a 7-day Ladakh trip for 12 cars").
 
+**Trip Architect (Built, beta).** One sentence ("4 cars from Mumbai to Goa via Kolhapur, tomorrow 6 am") fills in the create-convoy form. The model only extracts names, times and numbers from the sentence; places come from the geocoder and distances from the router, so it can't invent a town or a travel time. The organiser checks and creates. Without a key a rule-based parser does the same for common phrasings.
+
+**AI gateway (Built).** Every Claude call goes through `AiGateway`: hourly and monthly limits per person, a daily spend brake for the whole service, a circuit breaker (5 failures in a row → 30 s of rule-based answers), and one `AiUsage` row per request with tokens, time and estimated cost but no question or answer text (kept 400 days; unlinked from the person when the account is deleted). Requests that fail aren't counted against the person.
+
+**While driving.** The Mechanic, scanning, Trip Architect, health and cost screens lock above 10 km/h when location is already allowed, with an "I'm a passenger" unlock.
+
 ### 3.7 Admin and controls
 | Feature | Status |
 |---|---|
+| AI & services: estimated spend and answers by day and feature, limits, state of each outside service | Built |
 | Live metrics from the database (users, live convoys, active cars, open SOS, MRR from active seats) | Built |
 | Users: search, suspend/unsuspend, role change | Built |
 | Convoys: live list, force-end | Built |
@@ -246,6 +257,8 @@ Platform: `AuditLog`, `Announcement`, `FeatureFlag`, `AdImpression`, `AssistantM
 - Socket handshake verifies the JWT; `convoy:join` and every emit check membership; location pings are accepted only for a vehicle the user owns or is assigned to in that convoy.
 - Suspended users are rejected at the guard.
 - Location is personal data: exact tracks are stored only for convoy members and shown to family only via an explicit, expiring link. Personal data export is **Built** (`GET /users/me/export`). Plan-based retention is **Built**: location pings are kept 7 days for cars without an active seat, 365 days on Drive and 730 days on Fleet — months past 730 days are dropped as whole partitions, the rest deleted by plan — and expired share links, pairings, webhook events, road reports and assistant messages are purged (`RETENTION_ENABLED`, `RETENTION_INTERVAL_MINUTES`). Self-service account deletion is **Built** (`DELETE /users/me` with the typed confirmation `DELETE MY ACCOUNT`): subscriptions are cancelled, live convoys and clubs are handed to a successor or closed, personal content and vehicles are deleted, the user row is anonymised (payment records are kept for tax law), and the identity is removed from Supabase. Align processing with India's DPDP Act 2023 and GDPR for EU users.
+- Photos for the AI Mechanic and Smart Scan are redrawn in the browser before upload, which removes the location and camera details stored in the file. They go to Anthropic to be read and KAAFILA doesn't store them; the privacy page (LAUNCH_EXECUTION_PROMPT 1.1) must say so.
+- API logs are JSON with a request ID. Tokens, emails, phone numbers and coordinates are removed before a line is written, and unexpected errors return only the request ID.
 - Medical card fields (blood group, notes) are shared only inside an active SOS.
 - Rate limits: global throttler + per-route limits on invite join, pairing codes, SOS, road reports and assistant calls.
 - Admin mutations are written to `AuditLog`.
@@ -271,6 +284,8 @@ The socket tier is load-tested with `apps/api/test/load/socket-load.mjs` (`pnpm 
 - CI: install → shared tests → prisma validate + migrate + drift check → typecheck → build → smoke test against Postgres and Redis.
 
 ## 12. Verification
+
+2026-12-23 (AI features, health and costs): see the table in `docs/DEPLOY_CHECKLIST_STATUS.md`. The AI tests run against a local stand-in for the Claude API, so they prove limits, accounting, safety rules and fallbacks, not the quality of real answers.
 
 2026-11-30 (partitioning, load test, map services):
 - The partitioning migration copied existing pings into monthly partitions, including out-of-window rows into the default partition. All four migrations on an empty database, plus `prisma migrate diff` against the live database and against a shadow replay, show no drift. The 21-flow smoke test passes, and its retention flow now checks that partitions are created ahead and that expired months are dropped.

@@ -13,8 +13,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle, Empty, Field, Input, Notice, Select, Tabs, Textarea } from "@/components/ui/field";
 import { useToast } from "@/components/ui/use-toast";
+import { AiUsage } from "./ai-usage";
 
-type Tab = "overview" | "sos" | "users" | "convoys" | "moderation" | "meetups" | "announcements" | "flags" | "revenue" | "audit";
+type Tab = "overview" | "sos" | "users" | "convoys" | "moderation" | "meetups" | "announcements" | "flags" | "ai" | "revenue" | "audit";
 
 export function AdminConsole() {
   const { me, status } = useAuth();
@@ -34,7 +35,7 @@ export function AdminConsole() {
     { id: "meetups", label: "Meetup review" },
     { id: "announcements", label: "Announcements" },
     { id: "flags", label: "Feature flags" },
-    ...(isAdmin ? ([{ id: "revenue", label: "Revenue" }, { id: "audit", label: "Audit log" }] as const) : [])
+    ...(isAdmin ? ([{ id: "ai", label: "AI & services" }, { id: "revenue", label: "Revenue" }, { id: "audit", label: "Audit log" }] as const) : [])
   ];
   const props = { notify, isAdmin };
   return (
@@ -49,6 +50,7 @@ export function AdminConsole() {
       {tab === "meetups" ? <MeetupReview {...props} /> : null}
       {tab === "announcements" ? <Announcements {...props} /> : null}
       {tab === "flags" ? <Flags {...props} /> : null}
+      {tab === "ai" ? <AiUsage /> : null}
       {tab === "revenue" ? <Revenue /> : null}
       {tab === "audit" ? <Audit /> : null}
       {view}

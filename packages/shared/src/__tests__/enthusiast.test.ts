@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { driveScore, fuelEconomy } from "../enthusiast.js";
+import { driveScore, fuelEconomy, fuelUnits } from "../enthusiast.js";
 
 test("fuel economy uses the full-to-full method", () => {
   const r = fuelEconomy([
@@ -49,4 +49,11 @@ test("drive score counts harsh braking and acceleration", () => {
 
 test("drive score refuses tiny samples", () => {
   assert.equal(driveScore([{ t: 0, speedKph: 30 }, { t: 2000, speedKph: 31 }]).rating, "not_enough_data");
+});
+
+test("fuel units follow how each fuel is sold", () => {
+  assert.deepEqual(fuelUnits("cng"), { unit: "kg", economyUnit: "km/kg" });
+  assert.deepEqual(fuelUnits("ev"), { unit: "kWh", economyUnit: "km/kWh" });
+  assert.deepEqual(fuelUnits("diesel"), { unit: "L", economyUnit: "km/L" });
+  assert.deepEqual(fuelUnits(null), { unit: "L", economyUnit: "km/L" });
 });

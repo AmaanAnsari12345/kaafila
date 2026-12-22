@@ -43,6 +43,10 @@ const envSchema = z.object({
   /** voice answers favour latency */
   ASSISTANT_VOICE_EFFORT: z.enum(["low", "medium", "high", "xhigh", "max"]).default("low"),
   ASSISTANT_HOURLY_LIMIT: z.coerce.number().int().min(1).max(1000).default(60),
+  /** AI answers per person per calendar month across all AI features; 0 = no cap */
+  ASSISTANT_MONTHLY_LIMIT: z.coerce.number().int().min(0).max(100_000).default(300),
+  /** estimated Claude spend per UTC day for the whole service, after which answers fall back to rules; 0 = off */
+  AI_DAILY_SPEND_LIMIT_USD: z.coerce.number().min(0).max(100_000).default(10),
   /** cap on public (signed-out) help answers per day, across everyone */
   ASSISTANT_PUBLIC_DAILY_LIMIT: z.coerce.number().int().min(0).max(1_000_000).default(2000),
 
@@ -50,6 +54,9 @@ const envSchema = z.object({
   VAPID_PUBLIC_KEY: optional,
   VAPID_PRIVATE_KEY: optional,
   VAPID_SUBJECT: optional,
+
+  /** json = one object per line (default in production), pretty = coloured text */
+  LOG_FORMAT: z.enum(["json", "pretty", ""]).optional(),
 
   // Data retention
   RETENTION_ENABLED: z.enum(["true", "false"]).default("true"),

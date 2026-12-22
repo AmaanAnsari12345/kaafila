@@ -1,24 +1,23 @@
-import { Logger, ValidationPipe } from "@nestjs/common";
+import { Logger } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import helmet from "helmet";
 import { AppModule } from "./app.module";
+import { configureHttp } from "./app.setup";
 import { RedisIoAdapter } from "./modules/realtime/redis-io.adapter";
+import { AppLogger } from "./shared/logging/json-logger";
 
 async function bootstrap() {
   // rawBody is required to verify Razorpay and Stripe webhook signatures.
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true, rawBody: true });
+  const json = (process.env.LOG_FORMAT || (process.env.NODE_ENV === "production" ? "json" : "pretty")) === "json";
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: new AppLogger(json), rawBody: true });
   const logger = new Logger("Bootstrap");
   const port = Number(process.env.PORT ?? 4000);
   const origins = (process.env.PUBLIC_APP_URL ?? "http://localhost:3000").split(",").map((o) => o.trim());
 
-  app.set("trust proxy", 1);
   app.use(helmet());
-  app.enableCors({ origin: origins, credentials: true });
-  app.useBodyParser("json", { limit: "1mb" });
-  app.setGlobalPrefix("v1");
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
+  configureHttp(app, origins);
   app.enableShutdownHooks();
 
   const redisAdapter = new RedisIoAdapter(app);

@@ -19,6 +19,10 @@ export interface FeatureDef {
 
 export const FEATURE_REGISTRY: FeatureDef[] = [
   { key: "voice_mode", name: "AI voice mode", description: "Hands-free spoken conversation with the KAAFILA co-pilot about your convoy, the app and roadside help.", stage: "beta", defaultEnabled: true, defaultRolloutPct: 100 },
+  { key: "ai_mechanic", name: "AI Mechanic", description: "Describe a symptom, add fault codes or a dashboard photo, and get how urgent it is, likely causes and what to tell the workshop. Fixed safety rules set the minimum urgency.", stage: "beta", defaultEnabled: true, defaultRolloutPct: 100 },
+  { key: "smart_scan", name: "Smart Scan", description: "Photograph a fuel bill, service invoice, insurance or pollution certificate and KAAFILA fills in the form for you to check and save.", stage: "beta", defaultEnabled: true, defaultRolloutPct: 100 },
+  { key: "trip_architect", name: "Trip Architect", description: "Describe a trip in your own words; KAAFILA finds the places, plans the route with rest breaks and fills in the convoy.", stage: "beta", defaultEnabled: true, defaultRolloutPct: 100 },
+  { key: "car_health", name: "Car health & running costs", description: "Upkeep score, battery, engine temperature and mileage trends, and what each car costs per month and per km.", stage: "beta", defaultEnabled: true, defaultRolloutPct: 100 },
   { key: "group_calls", name: "Group voice & video calls", description: "Convoy channels and club lounges on LiveKit, with push-to-talk for drivers.", stage: "beta", defaultEnabled: true, defaultRolloutPct: 100 },
   { key: "fuel_log", name: "Fuel log & real mileage", description: "Log fill-ups; KAAFILA computes real-world km/l (or km/kWh) and cost per km.", stage: "live", defaultEnabled: true, defaultRolloutPct: 100 },
   { key: "build_sheet", name: "Build sheet", description: "List your car's modifications and parts on your public garage showcase.", stage: "live", defaultEnabled: true, defaultRolloutPct: 100 },

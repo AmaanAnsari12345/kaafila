@@ -31,6 +31,17 @@ export function formatDateTime(iso: string) {
   return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
 }
 
+/** Today as YYYY-MM-DD in the person's own time zone, for date inputs. */
+export function today() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** A picked day as a timestamp: now for today, local noon for any other day. */
+export function dayToIso(day: string) {
+  return (day === today() ? new Date() : new Date(`${day}T12:00:00`)).toISOString();
+}
+
 export async function shareOrCopy(title: string, url: string): Promise<"shared" | "copied" | "failed"> {
   try {
     if (navigator.share) {

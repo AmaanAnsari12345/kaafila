@@ -92,6 +92,8 @@ export class AccountDeletionService {
       this.prisma.devicePairing.deleteMany({ where: { ownerId: userId } }),
       this.prisma.pushSubscription.deleteMany({ where: { userId } }),
       this.prisma.assistantMessage.deleteMany({ where: { userId } }),
+      // Token counts stay for cost totals, no longer linked to anyone.
+      this.prisma.aiUsage.updateMany({ where: { userId }, data: { userId: null } }),
       this.prisma.roadReportVote.deleteMany({ where: { userId } }),
       this.prisma.scenicRoute.deleteMany({ where: { authorId: userId } }),
       // Cars cascade their location history, telemetry, reminders, documents and seats.

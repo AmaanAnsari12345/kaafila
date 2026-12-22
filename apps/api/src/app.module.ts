@@ -4,6 +4,8 @@ import { APP_GUARD } from "@nestjs/core";
 import { ThrottlerModule } from "@nestjs/throttler";
 import { validateEnv } from "./config/env.validation";
 import { AdminModule } from "./modules/admin/admin.module";
+import { AiGatewayModule } from "./modules/ai/ai-gateway.module";
+import { AiModule } from "./modules/ai/ai.module";
 import { AssistantModule } from "./modules/assistant/assistant.module";
 import { AuthModule } from "./modules/auth/auth.module";
 import { BillingModule } from "./modules/billing/billing.module";
@@ -42,6 +44,7 @@ import { HttpThrottlerGuard } from "./shared/throttle/http-throttler.guard";
     AuthModule,
     CoreModule,
     IntegrationsModule,
+    AiGatewayModule,
     NotificationsModule,
     UsersModule,
     GarageModule,
@@ -55,6 +58,7 @@ import { HttpThrottlerGuard } from "./shared/throttle/http-throttler.guard";
     SocialModule,
     MeetupsModule,
     AssistantModule,
+    AiModule,
     VoiceModule,
     JourneysModule,
     BillingModule,

@@ -2,7 +2,7 @@ import { Body, Controller, Delete, ForbiddenException, Get, Injectable, NotFound
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import { IsBoolean, IsDateString, IsIn, IsInt, IsNumber, IsOptional, IsString, Length, Max, MaxLength, Min } from "class-validator";
-import { driveScore, fuelEconomy, MOD_CATEGORIES } from "@kaafila/shared";
+import { driveScore, fuelEconomy, fuelUnits, MOD_CATEGORIES } from "@kaafila/shared";
 import { PrismaService } from "../../shared/prisma/prisma.service";
 import type { AuthenticatedUser } from "../auth/auth.service";
 import { CurrentUser } from "../auth/current-user.decorator";
@@ -45,7 +45,7 @@ export class EnthusiastService {
     const v = await this.owned(userId, vehicleId);
     const entries = await this.prisma.fuelLog.findMany({ where: { vehicleId }, orderBy: { odometerKm: "desc" }, take: 500 });
     const economy = fuelEconomy(entries.map((e) => ({ id: e.id, filledAtIso: e.filledAt.toISOString(), odometerKm: e.odometerKm, quantity: e.quantity, totalCostMinor: e.totalCostMinor, isFullTank: e.isFullTank })));
-    return { unit: v.fuelType === "ev" ? "kWh" : "L", economyUnit: v.fuelType === "ev" ? "km/kWh" : "km/L", entries, economy };
+    return { ...fuelUnits(v.fuelType), entries, economy };
   }
 
   async addFuel(userId: string, vehicleId: string, dto: FuelDto) {

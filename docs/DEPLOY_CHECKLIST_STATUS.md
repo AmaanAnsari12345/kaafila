@@ -25,8 +25,6 @@ Date: 2026-12-23 (AI features, car health and running costs, AI cost limits, log
 | Browser, desktop and phone width, seeded car: health, costs, chart tooltips by mouse and keyboard, Mechanic (signed in, signed out, API unreachable), fuel-bill scan, Trip Architect through to a created convoy, admin AI page; no console errors | Pass |
 | Moving lock: form hidden at 72 km/h, back when stopped (simulated position) | Pass |
 
-**Watch for:** the web build downloads its fonts from Google each time (`next/font/google`). One local build failed on 2026-12-23 when Google returned a font address without a file extension; the next build passed. The same could stop a CI or deploy build until the fonts are kept in the repository.
-
 ## Verified on 2026-11-30
 
 | Check | Result |

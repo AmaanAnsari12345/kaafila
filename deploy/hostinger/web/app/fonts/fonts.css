@@ -1,0 +1,36 @@
+/* Font stacks used across the app. The *-latin and *-ext variables come from ./index.ts. */
+/* Order matters: latin, then latin-ext (rupee sign), then Arial while the files load.     */
+:root {
+  --font-sans: var(--font-sans-latin), var(--font-sans-ext), "Inter Fallback";
+  --font-display: var(--font-display-latin), var(--font-display-ext), "Space Grotesk Fallback";
+  --font-mono: var(--font-mono-latin), var(--font-mono-ext), "JetBrains Mono Fallback";
+}
+
+/* Arial resized to each font's metrics, so text does not jump when the web font arrives. */
+/* These are the values next/font/google generated for the same fonts.                     */
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial");
+  ascent-override: 90.44%;
+  descent-override: 22.52%;
+  line-gap-override: 0%;
+  size-adjust: 107.12%;
+}
+
+@font-face {
+  font-family: "Space Grotesk Fallback";
+  src: local("Arial");
+  ascent-override: 89.71%;
+  descent-override: 26.62%;
+  line-gap-override: 0%;
+  size-adjust: 109.69%;
+}
+
+@font-face {
+  font-family: "JetBrains Mono Fallback";
+  src: local("Arial");
+  ascent-override: 75.79%;
+  descent-override: 22.29%;
+  line-gap-override: 0%;
+  size-adjust: 134.59%;
+}

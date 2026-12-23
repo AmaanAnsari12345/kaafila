@@ -5,6 +5,8 @@ import type { AuthenticatedUser } from "../auth/auth.service";
 import { AdminGuard, StaffGuard } from "../auth/admin.guard";
 import { CurrentUser } from "../auth/current-user.decorator";
 import { SupabaseAuthGuard } from "../auth/supabase-auth.guard";
+import { breakerSnapshots } from "../../shared/resilience/circuit-breaker";
+import { AiGateway } from "../ai/ai-gateway.service";
 import { AdminService } from "./admin.service";
 
 class SuspendDto {
@@ -53,7 +55,10 @@ class FlagDto {
 @UseGuards(SupabaseAuthGuard, StaffGuard)
 @Controller("admin")
 export class AdminController {
-  constructor(private readonly admin: AdminService) {}
+  constructor(
+    private readonly admin: AdminService,
+    private readonly ai: AiGateway
+  ) {}
 
   @Get("overview")
   overview() {
@@ -64,6 +69,13 @@ export class AdminController {
   @UseGuards(AdminGuard)
   revenue() {
     return this.admin.revenue();
+  }
+
+  /** AI usage and estimated cost, plus the state of outside services as this server sees them. */
+  @Get("ai")
+  @UseGuards(AdminGuard)
+  async aiUsage() {
+    return { ...(await this.ai.report()), services: breakerSnapshots() };
   }
 
   @Get("users")

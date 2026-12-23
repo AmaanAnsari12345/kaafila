@@ -17,13 +17,15 @@ export function setTokenProvider(fn: () => string | null) {
 
 async function request<T>(method: string, path: string, body?: unknown, init?: { auth?: boolean; signal?: AbortSignal }): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  // The browser sets the multipart boundary itself.
+  const isForm = body instanceof FormData;
+  if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
   const token = init?.auth === false ? null : tokenProvider();
   if (token) headers.Authorization = `Bearer ${token}`;
 
   let res: Response;
   try {
-    res = await fetch(`${webConfig.apiBaseUrl}/v1${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal: init?.signal });
+    res = await fetch(`${webConfig.apiBaseUrl}/v1${path}`, { method, headers, body: body === undefined || isForm ? body : JSON.stringify(body), signal: init?.signal });
   } catch {
     throw new ApiError("Can't reach the KAAFILA server. Check your connection.", 0);
   }
@@ -32,7 +34,9 @@ async function request<T>(method: string, path: string, body?: unknown, init?: {
   const data = text ? safeJson(text) : null;
   if (!res.ok) {
     const message = (data && typeof data === "object" && "message" in data ? (data as { message: unknown }).message : null) ?? res.statusText;
-    throw new ApiError(Array.isArray(message) ? message.join(", ") : String(message), res.status);
+    // Something for the person to quote to support; it finds the matching server log line.
+    const ref = res.status >= 500 ? res.headers.get("x-request-id") : null;
+    throw new ApiError(`${Array.isArray(message) ? message.join(", ") : String(message)}${ref ? ` (reference ${ref.slice(0, 8)})` : ""}`, res.status);
   }
   return data as T;
 }
@@ -48,9 +52,10 @@ function safeJson(text: string): unknown {
 export const api = {
   get: <T>(path: string, init?: { auth?: boolean; signal?: AbortSignal }) => request<T>("GET", path, undefined, init),
   post: <T>(path: string, body?: unknown, init?: { auth?: boolean }) => request<T>("POST", path, body ?? {}, init),
+  form: <T>(path: string, body: FormData) => request<T>("POST", path, body),
   patch: <T>(path: string, body?: unknown) => request<T>("PATCH", path, body ?? {}),
   put: <T>(path: string, body?: unknown) => request<T>("PUT", path, body ?? {}),
-  del: <T>(path: string) => request<T>("DELETE", path)
+  del: <T>(path: string, body?: unknown) => request<T>("DELETE", path, body)
 };
 
 export function errorMessage(err: unknown): string {

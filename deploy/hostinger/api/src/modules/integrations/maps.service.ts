@@ -123,7 +123,7 @@ export class MapsService {
     const q = query.trim().slice(0, 200);
     if (q.length < 3) return [];
     const key = `geo:q:${createHash("sha1").update(`${q.toLowerCase()}|${countryCodes ?? ""}`).digest("hex")}`;
-    return this.redis.remember(key, 24 * 3600, async () => {
+    return this.redis.rememberStale(key, 24 * 3600, 30 * 86_400, async () => {
       await this.waitForGeocoderSlot();
       const base = this.config.getOrThrow<string>("GEOCODER_BASE_URL").replace(/\/$/, "");
       const params = new URLSearchParams({ q, format: "jsonv2", limit: "6", addressdetails: "1" });

@@ -300,7 +300,7 @@ export function BillingView() {
               );
             })}
           </div>
-          <p className="mt-3 text-xs text-muted-foreground">To cover a friend's car, add it from a convoy you organise — seats can sponsor any car in your convoys.</p>
+          <p className="mt-3 text-xs text-muted-foreground">To cover a friend&apos;s car, add it from a convoy you organise — seats can sponsor any car in your convoys.</p>
         </Card>
       ) : null}
       {view}

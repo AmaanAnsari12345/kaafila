@@ -21,7 +21,7 @@ export function Modal({ open, title, description, children, onClose, className }
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 p-3 backdrop-blur-sm sm:items-center">
-      <section className={cn("glass-panel max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-lg p-4", className)}>
+      <section className={cn("glass-panel max-h-[92vh] w-full max-w-xl overflow-y-auto overflow-x-hidden rounded-lg p-4", className)}>
         <div className="mb-4 flex items-start justify-between gap-4">
           <div className="min-w-0">
             <h2 className="text-lg font-semibold">{title}</h2>

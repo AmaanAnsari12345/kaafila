@@ -2,20 +2,24 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Bluetooth, CarFront, CheckCircle2, ClipboardCheck, FileText, Gauge, Plus, Trash2, Wrench } from "lucide-react";
-import { DOCUMENT_KINDS, interpretObd, OBD_PIDS, PRE_TRIP_CHECKLIST, REMINDER_TYPES, type ObdMetric } from "@kaafila/shared";
+import { Bluetooth, CarFront, CheckCircle2, ClipboardCheck, FileText, Gauge, Plus, Stethoscope, Trash2, Wrench } from "lucide-react";
+import { decodeDtc, DOCUMENT_KINDS, interpretObd, OBD_PIDS, PRE_TRIP_CHECKLIST, REMINDER_TYPES, validDay, type ObdMetric } from "@kaafila/shared";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useFeature } from "@/lib/flags";
 import { useLoad } from "@/lib/hooks";
 import { bluetoothSupported, ElmBleClient } from "@/lib/obd-ble";
 import type { GarageVehicle } from "@/lib/types";
-import { cn, formatDateTime, inr } from "@/lib/utils";
+import { cn, dayToIso, formatDateTime, inr, today } from "@/lib/utils";
+import { ScanButton } from "@/components/ai/scan-button";
 import { PageHeader, SignInPrompt } from "@/components/app-frame";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle, Empty, Field, Input, Notice, Select, Tabs, Textarea } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/use-toast";
+import { BuildSheetPanel, DriveScorePanel, FuelPanel } from "./enthusiast-panels";
+import { CostsPanel, HealthPanel } from "./health-panels";
 
 interface VehicleDetail {
   vehicle: GarageVehicle;
@@ -27,7 +31,7 @@ interface VehicleDetail {
   lastTelemetry: { readings: Partial<Record<ObdMetric, number>>; dtcs: string[]; capturedAt: string; flags: { level: string; message: string }[] } | null;
 }
 
-type DetailTab = "reminders" | "documents" | "log" | "obd" | "checklist";
+type DetailTab = "health" | "costs" | "reminders" | "documents" | "log" | "fuel" | "build" | "score" | "obd" | "checklist";
 
 export function GarageView() {
   const { status, refreshMe } = useAuth();
@@ -46,9 +50,16 @@ export function GarageView() {
         title="Car care"
         description="Service reminders by date and odometer, document expiry alerts, a pre-trip checklist and live OBD-II diagnostics."
         actions={
-          <Button onClick={() => setAdding(true)}>
-            <Plus className="h-4 w-4" /> Add car
-          </Button>
+          <>
+            <Button asChild variant="outline">
+              <Link href="/mechanic">
+                <Stethoscope className="h-4 w-4" /> AI Mechanic
+              </Link>
+            </Button>
+            <Button onClick={() => setAdding(true)}>
+              <Plus className="h-4 w-4" /> Add car
+            </Button>
+          </>
         }
       />
       {list.error ? <Notice tone="danger">{list.error}</Notice> : null}
@@ -92,6 +103,7 @@ export function GarageView() {
 function VehiclePanel({ id, notify, onChanged }: { id: string; notify: (t: string, m?: string) => void; onChanged: () => void }) {
   const detail = useLoad<VehicleDetail>(() => api.get(`/garage/vehicles/${id}`), [id]);
   const [tab, setTab] = useState<DetailTab>("reminders");
+  const health = useFeature("car_health");
   if (detail.error) return <Notice tone="danger">{detail.error}</Notice>;
   if (!detail.data) return <Card><p className="text-sm text-muted-foreground">Loading…</p></Card>;
   const d = detail.data;
@@ -133,16 +145,25 @@ function VehiclePanel({ id, notify, onChanged }: { id: string; notify: (t: strin
         value={tab}
         onChange={setTab}
         items={[
+          ...(health ? ([{ id: "health", label: "Health" }, { id: "costs", label: "Costs" }] as const) : []),
           { id: "reminders", label: "Reminders", badge: d.reminders.filter((r) => r.status.state !== "ok").length || undefined },
           { id: "documents", label: "Documents", badge: d.documents.filter((x) => x.status.state === "expired" || x.status.state === "expiring").length || undefined },
           { id: "log", label: "Service log" },
+          { id: "fuel", label: "Fuel" },
+          { id: "build", label: "Build" },
+          { id: "score", label: "Drive score" },
           { id: "obd", label: "OBD-II" },
           { id: "checklist", label: "Pre-trip" }
         ]}
       />
+      {tab === "health" ? <HealthPanel vehicleId={id} /> : null}
+      {tab === "costs" ? <CostsPanel vehicleId={id} /> : null}
       {tab === "reminders" ? <Reminders d={d} id={id} notify={notify} reload={detail.reload} /> : null}
       {tab === "documents" ? <Documents d={d} id={id} notify={notify} reload={detail.reload} /> : null}
       {tab === "log" ? <ServiceLog d={d} id={id} notify={notify} reload={detail.reload} /> : null}
+      {tab === "fuel" ? <FuelPanel vehicleId={id} odometerKm={v.odometerKm} notify={notify} /> : null}
+      {tab === "build" ? <BuildSheetPanel vehicleId={id} notify={notify} /> : null}
+      {tab === "score" ? <DriveScorePanel vehicleId={id} /> : null}
       {tab === "obd" ? <ObdPanel id={id} plan={d.plan} last={d.lastTelemetry} notify={notify} /> : null}
       {tab === "checklist" ? <Checklist vehicleId={id} /> : null}
     </div>
@@ -196,7 +217,7 @@ function Reminders({ d, id, notify, reload }: { d: VehicleDetail; id: string; no
     <Card>
       <CardTitle eyebrow="Reminders" title="What's due" />
       <ul className="grid gap-2">
-        {d.reminders.length === 0 ? <Empty>No reminders. Intervals are in your owner's manual.</Empty> : null}
+        {d.reminders.length === 0 ? <Empty>No reminders. Intervals are in your owner&apos;s manual.</Empty> : null}
         {d.reminders.map((r) => (
           <li key={r.id} className="flex items-center justify-between gap-2 rounded-lg bg-white/[0.04] p-3 text-sm">
             <span>
@@ -250,12 +271,16 @@ function Reminders({ d, id, notify, reload }: { d: VehicleDetail; id: string; no
 function Documents({ d, id, notify, reload }: { d: VehicleDetail; id: string; notify: (t: string, m?: string) => void; reload: () => void }) {
   const [kind, setKind] = useState("insurance");
   const [number, setNumber] = useState("");
+  const [issuer, setIssuer] = useState("");
+  const [saves, setSaves] = useState(0);
   const [expiresAt, setExpiresAt] = useState("");
   const add = async () => {
     try {
-      await api.post(`/garage/vehicles/${id}/documents`, { kind, number: number || undefined, expiresAt: expiresAt ? new Date(expiresAt).toISOString() : undefined });
+      await api.post(`/garage/vehicles/${id}/documents`, { kind, number: number || undefined, issuer: issuer || undefined, expiresAt: expiresAt ? new Date(expiresAt).toISOString() : undefined });
       setNumber("");
+      setIssuer("");
       setExpiresAt("");
+      setSaves((n) => n + 1);
       notify("Document saved");
       reload();
     } catch (err) {
@@ -287,7 +312,21 @@ function Documents({ d, id, notify, reload }: { d: VehicleDetail; id: string; no
           </li>
         ))}
       </ul>
-      <div className="mt-4 grid gap-2 sm:grid-cols-4">
+      <div className="mt-4">
+        <ScanButton
+          key={saves}
+          kind="document"
+          vehicleId={id}
+          label="Scan the document"
+          onFields={(f) => {
+            if (f.kind) setKind(f.kind);
+            setNumber(f.number ?? "");
+            setIssuer(f.issuer?.slice(0, 80) ?? "");
+            setExpiresAt(validDay(f.expiresOn) ? f.expiresOn : "");
+          }}
+        />
+      </div>
+      <div className="grid gap-2 sm:grid-cols-5">
         <Field label="Document">
           <Select value={kind} onChange={(e) => setKind(e.target.value)}>
             {DOCUMENT_KINDS.map((k) => (
@@ -299,6 +338,9 @@ function Documents({ d, id, notify, reload }: { d: VehicleDetail; id: string; no
         </Field>
         <Field label="Number (optional)">
           <Input value={number} onChange={(e) => setNumber(e.target.value)} maxLength={60} />
+        </Field>
+        <Field label="Issued by (optional)">
+          <Input value={issuer} onChange={(e) => setIssuer(e.target.value)} maxLength={80} />
         </Field>
         <Field label="Expires on">
           <Input type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
@@ -320,12 +362,14 @@ function ServiceLog({ d, id, notify, reload }: { d: VehicleDetail; id: string; n
   const [km, setKm] = useState("");
   const [vendor, setVendor] = useState("");
   const [notes, setNotes] = useState("");
+  const [on, setOn] = useState(today);
+  const [saves, setSaves] = useState(0);
   const add = async () => {
     try {
       await api.post(`/garage/vehicles/${id}/maintenance`, {
         type: "custom",
         title: title.trim(),
-        performedAt: new Date().toISOString(),
+        performedAt: dayToIso(on),
         costMinor: cost ? Math.round(Number(cost) * 100) : undefined,
         odometerKm: km ? Number(km) : undefined,
         vendor: vendor || undefined,
@@ -334,6 +378,8 @@ function ServiceLog({ d, id, notify, reload }: { d: VehicleDetail; id: string; n
       setTitle("");
       setCost("");
       setNotes("");
+      setOn(today());
+      setSaves((n) => n + 1);
       notify("Service logged");
       reload();
     } catch (err) {
@@ -343,6 +389,20 @@ function ServiceLog({ d, id, notify, reload }: { d: VehicleDetail; id: string; n
   return (
     <Card>
       <CardTitle eyebrow="Service log" title="History" right={<Wrench className="h-4 w-4 text-muted-foreground" />} />
+      <ScanButton
+        key={saves}
+        kind="service_invoice"
+        vehicleId={id}
+        label="Scan the invoice"
+        onFields={(f) => {
+          setTitle(f.title ?? "");
+          setCost(f.totalAmount === null ? "" : String(f.totalAmount));
+          setKm(f.odometerKm === null ? "" : String(f.odometerKm));
+          setVendor(f.vendor ?? "");
+          setNotes(f.items.map((i) => `${i.description}${i.amount === null ? "" : ` ₹${i.amount}`}`).join("\n").slice(0, 1000));
+          if (validDay(f.date)) setOn(f.date);
+        }}
+      />
       <div className="grid gap-2 sm:grid-cols-4">
         <Field label="Work done" className="sm:col-span-2">
           <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Oil and filter change" maxLength={120} />
@@ -353,14 +413,17 @@ function ServiceLog({ d, id, notify, reload }: { d: VehicleDetail; id: string; n
         <Field label="Odometer (km)">
           <Input inputMode="numeric" value={km} onChange={(e) => setKm(e.target.value.replace(/\D/g, ""))} />
         </Field>
-        <Field label="Workshop" className="sm:col-span-2">
+        <Field label="Date">
+          <Input type="date" value={on} max={today()} onChange={(e) => setOn(e.target.value)} />
+        </Field>
+        <Field label="Workshop">
           <Input value={vendor} onChange={(e) => setVendor(e.target.value)} maxLength={120} />
         </Field>
         <Field label="Notes" className="sm:col-span-2">
           <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} className="min-h-10" />
         </Field>
       </div>
-      <Button className="mt-3" onClick={add} disabled={!title.trim()}>
+      <Button className="mt-3" onClick={add} disabled={!title.trim() || !on}>
         <Plus className="h-4 w-4" /> Log service
       </Button>
       <ul className="mt-4 grid gap-1.5 text-sm">
@@ -438,7 +501,7 @@ function ObdPanel({ id, plan, last, notify }: { id: string; plan: string; last: 
       <CardTitle eyebrow="OBD-II diagnostics" title={client ? `Connected: ${client.deviceName}` : "Live engine data"} right={<Gauge className="h-4 w-4 text-muted-foreground" />} />
       {!supported ? (
         <Notice tone="warn">
-          Web Bluetooth isn't available in this browser. Use Chrome or Edge on Android, Windows, macOS or ChromeOS. iPhone browsers don't support it. <Link href="/connect" className="underline">Setup guide</Link>
+          Web Bluetooth isn&apos;t available in this browser. Use Chrome or Edge on Android, Windows, macOS or ChromeOS. iPhone browsers don&apos;t support it. <Link href="/connect" className="underline">Setup guide</Link>
         </Notice>
       ) : null}
       <div className="mt-3 flex flex-wrap gap-2">
@@ -471,6 +534,22 @@ function ObdPanel({ id, plan, last, notify }: { id: string; plan: string; last: 
           </div>
         ))}
       </div>
+      {dtcs.length ? (
+        <div className="mt-3 rounded-lg bg-white/[0.04] p-3 text-sm">
+          <ul className="grid gap-1">
+            {dtcs.map((c) => (
+              <li key={c}>
+                <span className="font-mono">{c}</span> <span className="text-muted-foreground">{decodeDtc(c)?.title ?? decodeDtc(c)?.area ?? ""}</span>
+              </li>
+            ))}
+          </ul>
+          <Button asChild size="sm" variant="outline" className="mt-3">
+            <Link href={`/mechanic?vehicle=${id}&codes=${dtcs.join(",")}`}>
+              <Stethoscope className="h-3.5 w-3.5" /> Explain these codes
+            </Link>
+          </Button>
+        </div>
+      ) : null}
       {flags.length ? (
         <div className="mt-3 grid gap-2">
           {flags.map((f, i) => (

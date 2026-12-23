@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronDown, CloudSun, ExternalLink, MapPin, Phone, ThumbsDown, ThumbsUp, TriangleAlert } from "lucide-react";
+import Link from "next/link";
+import { ChevronDown, CloudSun, ExternalLink, MapPin, Phone, Stethoscope, ThumbsDown, ThumbsUp, TriangleAlert } from "lucide-react";
 import { EMERGENCY_NUMBERS, POI_CATEGORIES, ROAD_REPORT_TYPES, ROADSIDE_GUIDES, emergencyNumbersFor, type CountryEmergency, type GeoPoint, type Poi, type PoiCategory } from "@kaafila/shared";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -54,6 +55,18 @@ export function RoadsideView() {
 
   useEffect(locate, []);
 
+  // Links from the AI Mechanic: ?guide=brake_trouble opens that guide, ?find=mechanic searches nearby.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const find = POI_CATEGORIES.find((c) => c.id === q.get("find"));
+    if (find) setCategory(find.id);
+    const guide = ROADSIDE_GUIDES.find((g) => g.id === q.get("guide"));
+    if (guide) {
+      setOpenGuide(guide.id);
+      window.setTimeout(() => document.getElementById(`guide-${guide.id}`)?.scrollIntoView({ block: "center" }), 100);
+    }
+  }, []);
+
   useEffect(() => {
     if (!pos) return;
     api
@@ -96,7 +109,15 @@ export function RoadsideView() {
 
   return (
     <div className="grid gap-4">
-      <PageHeader eyebrow="Roadside" title="Help on the road" description="Emergency numbers, step-by-step breakdown guides that work offline, nearby services and live road reports." />
+      <PageHeader eyebrow="Roadside" title="Help on the road" description="Emergency numbers, step-by-step breakdown guides that work offline, nearby services and live road reports."
+        actions={
+          <Button asChild variant="outline">
+            <Link href="/mechanic">
+              <Stethoscope className="h-4 w-4" /> AI Mechanic
+            </Link>
+          </Button>
+        }
+      />
 
       <Card className="border-rose-400/30 bg-rose-950/20">
         <CardTitle eyebrow="Emergency" title={emergency.country} right={<Badge variant="danger">tap to call</Badge>} />
@@ -233,7 +254,7 @@ export function RoadsideView() {
             <CardTitle eyebrow="Works offline" title="Breakdown & emergency guides" />
             <div className="grid gap-2">
               {ROADSIDE_GUIDES.map((g) => (
-                <div key={g.id} className="rounded-lg border border-white/10">
+                <div key={g.id} id={`guide-${g.id}`} className="rounded-lg border border-white/10">
                   <button type="button" onClick={() => setOpenGuide(openGuide === g.id ? null : g.id)} className="flex w-full items-center justify-between gap-2 p-3 text-left" aria-expanded={openGuide === g.id}>
                     <span className="flex items-center gap-2">
                       <span className={cn("h-2 w-2 rounded-full", g.urgency === "critical" ? "bg-rose-400" : g.urgency === "high" ? "bg-amber-300" : "bg-primary")} />

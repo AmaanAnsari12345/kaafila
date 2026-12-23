@@ -1,24 +1,29 @@
 import { Controller, Get, Module, Query, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
-import { createHash } from "node:crypto";
-import { PLAN_CARDS } from "@kaafila/shared";
+import { FEATURE_REGISTRY, PLAN_CARDS } from "@kaafila/shared";
 import { PrismaService } from "../../shared/prisma/prisma.service";
-import { RedisService } from "../../shared/redis/redis.service";
 import type { AuthenticatedUser } from "../auth/auth.service";
 import { CurrentUser } from "../auth/current-user.decorator";
 import { SupabaseAuthGuard } from "../auth/supabase-auth.guard";
+import { FlagsService } from "../core/flags.service";
 
 @ApiTags("platform")
 @Controller("platform")
 export class PlatformController {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly redis: RedisService
+    private readonly featureFlags: FlagsService
   ) {}
 
   @Get("plans")
   plans() {
     return PLAN_CARDS;
+  }
+
+  /** Public roadmap: what's live, in beta and planned. */
+  @Get("features")
+  features() {
+    return FEATURE_REGISTRY.map(({ key, name, description, stage, target }) => ({ key, name, description, stage, target }));
   }
 
   @Get("announcements")
@@ -36,18 +41,12 @@ export class PlatformController {
     });
   }
 
-  /** Flags evaluated for the caller: a stable hash of (key, userId) decides percentage rollouts. */
+  /** Flags evaluated for the caller. */
   @Get("flags")
   @ApiBearerAuth()
   @UseGuards(SupabaseAuthGuard)
-  async flags(@CurrentUser() user: AuthenticatedUser) {
-    const flags = await this.redis.remember("flags:all", 30, () => this.prisma.featureFlag.findMany({ select: { key: true, enabled: true, rolloutPct: true } }));
-    return Object.fromEntries(
-      flags.map((f) => {
-        const bucket = parseInt(createHash("sha1").update(`${f.key}:${user.id}`).digest("hex").slice(0, 8), 16) % 100;
-        return [f.key, f.enabled && bucket < f.rolloutPct];
-      })
-    );
+  flags(@CurrentUser() user: AuthenticatedUser) {
+    return this.featureFlags.all(user.id);
   }
 }
 

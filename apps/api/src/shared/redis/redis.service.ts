@@ -66,6 +66,23 @@ export class RedisService implements OnModuleDestroy {
   }
 
   /**
+   * Read-through cache that survives an upstream outage: fresh for `ttlSeconds`, then refreshed;
+   * if the refresh fails, the old value is served until it is `staleSeconds` old.
+   */
+  async rememberStale<T>(key: string, ttlSeconds: number, staleSeconds: number, producer: () => Promise<T>): Promise<T> {
+    const entry = await this.getJson<{ v: T; until: number }>(`swr:${key}`).catch(() => null);
+    if (entry && Date.now() < entry.until) return entry.v;
+    try {
+      const v = await producer();
+      await this.cacheJson(`swr:${key}`, { v, until: Date.now() + ttlSeconds * 1000 }, Math.max(ttlSeconds, staleSeconds)).catch(() => undefined);
+      return v;
+    } catch (err) {
+      if (entry) return entry.v;
+      throw err;
+    }
+  }
+
+  /**
    * Returns true when the caller may proceed: allows one action per `intervalMs` per key.
    * Uses SET NX PX so it is atomic across API replicas.
    */

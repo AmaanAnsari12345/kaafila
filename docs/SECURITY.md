@@ -10,8 +10,8 @@
 
 - Location pings are sensitive personal data.
 - Store exact tracks only for active convoy participants and explicit family follow mode.
-- Retention should follow plan limits: Free history is short-lived, Pro history is longer, enterprise/fleet retention is contract based.
-- Provide export and deletion controls for journey recordings.
+- Retention follows plan limits (implemented): location history is kept 7 days for cars without an active seat (Explorer), 365 days on Drive and 730 days on Fleet; the hourly job drops whole expired months from the partitioned `LocationPing` table and deletes the rest by plan (DEPLOYMENT.md, "Data retention").
+- Personal data export (`GET /users/me/export`) and self-service account deletion (`DELETE /users/me`) are implemented.
 
 ## Realtime
 
